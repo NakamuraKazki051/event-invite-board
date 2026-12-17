@@ -41,7 +41,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ApiError> handleUploadTooLarge(MaxUploadSizeExceededException ex) {
         return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE)
-                .body(ApiError.of(HttpStatus.CONTENT_TOO_LARGE.value(), "ファイルが大きすぎます(アイコンは1MBまで)"));
+                .body(ApiError.of(HttpStatus.CONTENT_TOO_LARGE.value(), "ファイルが大きすぎます(イベントの画像は5MB、アイコンは1MBまで)"));
     }
 
     // 大きすぎるファイル(上の MaxUploadSizeExceededException)以外の、multipart として読めないリクエスト

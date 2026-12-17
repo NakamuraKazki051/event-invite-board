@@ -11,7 +11,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 public class SpaController {
 
     // メールのリンク(/verify-email・/reset-password)も、ここに無いと開いたときに 404 になる
-    @GetMapping({"/login", "/register", "/verify-email", "/forgot-password", "/reset-password", "/settings"})
+    @GetMapping({"/login", "/register", "/verify-email", "/forgot-password", "/reset-password", "/settings",
+            "/events/new", "/events/{id:[0-9]+}", "/events/{id:[0-9]+}/edit", "/invite/{code}"})
     public String index() {
         return "forward:/index.html";
     }

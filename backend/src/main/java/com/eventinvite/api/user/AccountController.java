@@ -5,6 +5,7 @@ import com.eventinvite.api.common.ApiErrors;
 import com.eventinvite.api.common.ApiException;
 import com.eventinvite.api.common.OpenApiConfig;
 import com.eventinvite.api.common.RateLimiter;
+import com.eventinvite.api.image.ImageStorage;
 import com.eventinvite.api.user.UserDtos.DeleteAccountRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -34,20 +35,23 @@ public class AccountController {
     private final UserRepository userRepository;
     private final AccountDeletionService deletion;
     private final PasswordEncoder passwordEncoder;
+    private final ImageStorage images;
     private final CurrentUser currentUser;
     private final RateLimiter rateLimiter;
 
     public AccountController(UserRepository userRepository, AccountDeletionService deletion,
-                             PasswordEncoder passwordEncoder, CurrentUser currentUser, RateLimiter rateLimiter) {
+                             PasswordEncoder passwordEncoder, ImageStorage images,
+                             CurrentUser currentUser, RateLimiter rateLimiter) {
         this.userRepository = userRepository;
         this.deletion = deletion;
         this.passwordEncoder = passwordEncoder;
+        this.images = images;
         this.currentUser = currentUser;
         this.rateLimiter = rateLimiter;
     }
 
     @Operation(operationId = "deleteAccount", summary = "アカウントを削除する",
-            description = "今のパスワードが要る。アイコンも消え、元に戻せない。"
+            description = "今のパスワードが要る。アイコンと主催するイベントも消え、元に戻せない。"
                     + "すべての端末でログアウトになる。5分に5回まで")
     @ApiErrors({400, 429})
     @DeleteMapping("/me")
@@ -63,7 +67,7 @@ public class AccountController {
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw ApiException.badRequest("パスワードが正しくありません");
         }
-        deletion.delete(userId);
+        deletion.delete(userId).forEach(images::deleteQuietly);
         // ユーザーがいなくなったので、どの端末の JWT も CurrentUser が断る。この端末の Cookie も消しておく
         currentUser.clearCookie(httpResponse);
     }

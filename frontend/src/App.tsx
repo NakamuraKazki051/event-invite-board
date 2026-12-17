@@ -1,6 +1,8 @@
 import { Route, Routes } from "react-router";
 import { RequireAuth } from "./auth";
 import { Layout } from "./components/Layout";
+import { EditEventPage, NewEventPage } from "./pages/EventFormPage";
+import { EventPage } from "./pages/EventPage";
 import { HomePage } from "./pages/HomePage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
@@ -22,6 +24,24 @@ export function App() {
         <Route path="verify-email" element={<VerifyEmailPage />} />
         <Route path="forgot-password" element={<ForgotPasswordPage />} />
         <Route path="reset-password" element={<ResetPasswordPage />} />
+        <Route path="events/:id" element={<EventPage />} />
+        <Route path="invite/:code" element={<EventPage />} />
+        <Route
+          path="events/new"
+          element={
+            <RequireAuth>
+              <NewEventPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="events/:id/edit"
+          element={
+            <RequireAuth>
+              <EditEventPage />
+            </RequireAuth>
+          }
+        />
         <Route
           path="settings"
           element={

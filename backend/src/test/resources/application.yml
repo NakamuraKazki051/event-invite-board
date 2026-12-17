@@ -32,3 +32,6 @@ app:
   # 再設定・再送のメールを、応答のあとではなくその場で送る(テストのトランザクションの中で、送ったリンクを確かめるため)
   mail:
     background: false
+  # target の中なので mvn clean で消える
+  images:
+    dir: target/test-event-images

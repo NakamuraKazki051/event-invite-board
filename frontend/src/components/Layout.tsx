@@ -24,6 +24,9 @@ export function Layout() {
                   <button type="button" onClick={() => logout().catch((e) => showError(errorMessage(e)))}>
                     ログアウト
                   </button>
+                  <Link to="/events/new" className="post">
+                    投稿する
+                  </Link>
                 </>
               ) : (
                 <>

@@ -81,6 +81,7 @@ try {
     Write-Host "== アプリを起動（$baseUrl）"
     $env:DB_URL = "jdbc:mysql://localhost:3308/$db"
     $env:APP_PUBLIC_URL = $baseUrl
+    $env:IMAGES_DIR = Join-Path $root 'backend/target/e2e-event-images'   # どこから実行しても、ここに置く
     # メモリの少ない PC 向けの設定
     $app = Start-Process (Join-Path $jdk 'bin/java.exe') -PassThru -NoNewWindow -RedirectStandardOutput $log -RedirectStandardError "$log.err" `
         -ArgumentList '-Xmx256m', '-XX:+UseSerialGC', '-XX:TieredStopAtLevel=1', '-jar', $jar, "--server.port=$port"
@@ -102,7 +103,7 @@ try {
 } finally {
     Write-Host '== 後片付け'
     if ($app -and -not $app.HasExited) { Stop-Process -Id $app.Id -Force }
-    foreach ($name in 'DB_URL', 'APP_PUBLIC_URL', 'E2E_BASE_URL', 'E2E_APP_LOG') {
+    foreach ($name in 'DB_URL', 'APP_PUBLIC_URL', 'IMAGES_DIR', 'E2E_BASE_URL', 'E2E_APP_LOG') {
         Remove-Item "Env:$name" -ErrorAction SilentlyContinue
     }
     if (Test-Docker) {

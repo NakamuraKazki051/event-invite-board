@@ -47,6 +47,10 @@ app:
   mail:
     username: ${MAIL_USERNAME:}
     password: ${MAIL_PASSWORD:}
+  # イベントの画像の置き場所。IMAGES_S3_BUCKET があれば S3(AWS)、無ければ dir のフォルダ(ローカル)
+  images:
+    s3-bucket: ${IMAGES_S3_BUCKET:}
+    dir: ${IMAGES_DIR:data/event-images}
 
 server:
   port: 8080

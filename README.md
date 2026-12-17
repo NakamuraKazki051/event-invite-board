@@ -4,7 +4,7 @@
 
 技術構成は React 19 + Spring Boot 4.1（Java 25）+ MySQL 8.4 です。
 
-今あるのは、登録・ログイン（メール確認、2段階認証、パスワード再設定）とユーザー設定です。イベントの機能は[計画書](./docs/plan.md)の順に作ります。
+今あるのは、登録・ログイン（メール確認、2段階認証、パスワード再設定）、ユーザー設定、イベント（投稿、編集、中止、画像、一覧、検索、招待リンク）です。参加やコメントは[計画書](./docs/plan.md)の順に作ります。
 
 ## 動かし方
 
@@ -18,7 +18,7 @@ $env:APP_PUBLIC_URL = 'http://localhost:8080'
 java -jar target/event-invite-api-0.1.0.jar
 ```
 
-http://localhost:8080 を開きます。手元ではメールを送らず、確認や再設定のリンクはアプリのログに出ます。終わったら `docker compose stop` で DB を止めます。
+http://localhost:8080 を開きます。イベントの画像は `backend/data/` に置かれます。手元ではメールを送らず、確認や再設定のリンクはアプリのログに出ます。終わったら `docker compose stop` で DB を止めます。
 
 画面を直しながら試すときは、`frontend` で `npm run dev` を実行して http://localhost:5173 を開きます（API は 8080 に中継します）。
 
