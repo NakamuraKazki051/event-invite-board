@@ -171,7 +171,7 @@ textarea { resize: vertical; line-height: 1.7; }
 .facts { display: flex; flex-wrap: wrap; gap: 0 16px; font-size: 14px; color: var(--muted); }
 .facts .time { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
 .state { font-weight: 700; color: var(--accent); }
-.state.cancelled { color: var(--danger); }
+.state.full, .state.cancelled { color: var(--danger); }
 .state.invite { color: var(--invite); }
 .more { display: flex; margin: 24px 0 0 120px; }
 
@@ -191,6 +191,12 @@ textarea { resize: vertical; line-height: 1.7; }
 .ticket dt { font-size: 13px; color: var(--muted); margin-top: 10px; }
 .ticket .action { display: grid; gap: 8px; margin-top: 16px; }
 .notice-line.cancelled { border: 1px solid var(--danger); background: var(--paper); color: var(--danger); font-weight: 700; }
+.ticket .action .notice-line { margin: 0; }
+.participants { margin-top: 30px; }
+.participants h2 { margin-bottom: 8px; }
+.people { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; }
+.people li { display: flex; align-items: center; gap: 6px; }
+.past-toggle { display: inline-flex; align-items: center; gap: 8px; font-weight: 400; }
 /* 招待状の紐（2本の赤い線）。招待制のイベントにだけ付く */
 .invited { border-top: 0; padding-top: 34px; position: relative; }
 .invited::before {

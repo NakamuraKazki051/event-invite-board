@@ -6,6 +6,7 @@ import { useAuth } from "../auth";
 import { Avatar } from "../components/Avatar";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { EventStatus } from "../components/EventStatus";
+import { Participants, Participation } from "../components/Participation";
 import { CATEGORIES, isOver, japanDate, placeText, timeRange } from "../events";
 import { useFeedback } from "../feedback";
 import { useEvent } from "../useEvent";
@@ -17,10 +18,12 @@ export function EventPage() {
   const path = code === undefined ? `/api/events/${id}` : `/api/invites/${encodeURIComponent(code)}`;
   // ログイン中か分かる前に読むと、主催者向けの内容が無いまま一度出てしまうので待つ
   if (loading) return <p className="empty">読み込み中…</p>;
-  return <EventDetail key={path} path={path} viewer={me?.id} />;
+  return <EventDetail key={path} path={path} inviteCode={code} viewer={me?.id} />;
 }
 
-function EventDetail({ path, viewer }: { path: string; viewer: string | undefined }) {
+type DetailProps = { path: string; inviteCode: string | undefined; viewer: string | undefined };
+
+function EventDetail({ path, inviteCode, viewer }: DetailProps) {
   const { event, setEvent, ...status } = useEvent(path, viewer);
   if (!event) return <EventStatus {...status} />;
 
@@ -44,6 +47,7 @@ function EventDetail({ path, viewer }: { path: string; viewer: string | undefine
       </header>
       <article className="sheet body">
         <p className="description">{event.description}</p>
+        {event.hosting && <Participants event={event} />}
       </article>
       <aside className="side" aria-label="日時と場所">
         <div className="ticket">
@@ -65,15 +69,19 @@ function EventDetail({ path, viewer }: { path: string; viewer: string | undefine
                       {event.onlineUrl}
                     </a>
                   ) : (
-                    <span className="muted">参加する人だけに表示します</span>
+                    <span className="muted">参加すると表示されます</span>
                   )}
                 </dd>
               </>
             )}
-            <dt>定員</dt>
-            <dd>{event.capacity === null ? "なし" : `${event.capacity}人`}</dd>
+            <dt>参加</dt>
+            <dd>
+              {event.capacity === null
+                ? `${event.participantCount}人（定員なし）`
+                : `${event.participantCount} / ${event.capacity}人`}
+            </dd>
           </dl>
-          <EventActions event={event} onChange={setEvent} />
+          <EventActions event={event} inviteCode={inviteCode} onChange={setEvent} reload={status.retry} />
         </div>
         {event.inviteOnly ? (
           event.inviteCode && <InviteLink event={event} code={event.inviteCode} onChange={setEvent} />
@@ -87,8 +95,10 @@ function EventDetail({ path, viewer }: { path: string; viewer: string | undefine
 
 type ChangeProps = { event: EventResponse; onChange: (event: EventResponse) => void };
 
-/** 主催者の操作 */
-function EventActions({ event, onChange }: ChangeProps) {
+type ActionProps = ChangeProps & { inviteCode: string | undefined; reload: () => void };
+
+/** 主催者には編集と中止、ほかの人には参加のボタンを出す */
+function EventActions({ event, inviteCode, onChange, reload }: ActionProps) {
   const { showError, showToast } = useFeedback();
   const [confirming, setConfirming] = useState(false);
 
@@ -101,7 +111,9 @@ function EventActions({ event, onChange }: ChangeProps) {
       </div>
     );
   }
-  if (!event.hosting) return null;
+  if (!event.hosting) {
+    return <Participation event={event} inviteCode={inviteCode} onChange={onChange} reload={reload} />;
+  }
 
   const cancel = async () => {
     setConfirming(false);

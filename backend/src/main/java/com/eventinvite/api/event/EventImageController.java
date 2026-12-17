@@ -40,14 +40,16 @@ public class EventImageController {
 
     private final EventRepository events;
     private final EventAccess access;
+    private final EventViews views;
     private final ImageStorage storage;
     private final CurrentUser currentUser;
     private final TransactionTemplate transaction;
 
-    public EventImageController(EventRepository events, EventAccess access, ImageStorage storage,
+    public EventImageController(EventRepository events, EventAccess access, EventViews views, ImageStorage storage,
                                 CurrentUser currentUser, TransactionTemplate transaction) {
         this.events = events;
         this.access = access;
+        this.views = views;
         this.storage = storage;
         this.currentUser = currentUser;
         this.transaction = transaction;
@@ -111,7 +113,7 @@ public class EventImageController {
             Event event = access.lockForChange(id, userId);
             String oldKey = event.getImage() == null ? null : event.getImage().key();
             event.setImage(image);
-            return new Change(EventResponse.from(event, userId), oldKey);
+            return new Change(views.response(event, userId), oldKey);
         });
         if (change.oldKey() != null) {
             storage.deleteQuietly(change.oldKey());

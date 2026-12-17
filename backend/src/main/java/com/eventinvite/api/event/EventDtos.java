@@ -52,18 +52,24 @@ public class EventDtos {
         }
     }
 
+    /** 招待制のイベントに、招待リンクから参加するときだけ inviteCode を入れる */
+    public record JoinRequest(String inviteCode) {
+    }
+
     /** 一覧の1件 */
     public record EventSummary(String id, String title, Category category, Instant startsAt, Instant endsAt, boolean online,
                                @Schema(types = {"string", "null"}) String prefecture,
                                @Schema(types = {"string", "null"}) String place,
                                @Schema(types = {"integer", "null"}, description = "定員。決めていなければ null") Integer capacity,
+                               @Schema(description = "参加人数。主催者は数えない") long participantCount,
                                boolean inviteOnly, boolean cancelled,
                                @Schema(description = "自分が主催しているか") boolean hosting,
+                               @Schema(description = "自分が参加しているか") boolean joined,
                                @Schema(types = {"string", "null"}, description = "画像の URL。無ければ null") String imageUrl) {
-        static EventSummary from(Event e, String viewerId) {
+        static EventSummary from(Event e, String viewerId, long participantCount, boolean joined) {
             return new EventSummary(e.getId().toString(), e.getTitle(), e.getCategory(), e.getStartsAt(), e.getEndsAt(),
-                    e.isOnline(), e.getPrefecture(), e.getPlace(), e.getCapacity(), e.isInviteOnly(), e.isCancelled(),
-                    e.isHostedBy(viewerId), urlOf(e.getImage()));
+                    e.isOnline(), e.getPrefecture(), e.getPlace(), e.getCapacity(), participantCount, e.isInviteOnly(),
+                    e.isCancelled(), e.isHostedBy(viewerId), joined, urlOf(e.getImage()));
         }
     }
 
@@ -77,22 +83,24 @@ public class EventDtos {
                                 Instant endsAt, boolean online,
                                 @Schema(types = {"string", "null"}) String prefecture,
                                 @Schema(types = {"string", "null"}) String place,
-                                @Schema(types = {"string", "null"}, description = "オンラインの参加URL。見てよい人以外には null")
+                                @Schema(types = {"string", "null"}, description = "オンラインの参加URL。主催者と参加している人以外には null")
                                 String onlineUrl,
                                 @Schema(types = {"integer", "null"}, description = "定員。決めていなければ null") Integer capacity,
+                                @Schema(description = "参加人数。主催者は数えない") long participantCount,
                                 boolean inviteOnly,
                                 @Schema(types = {"string", "null"}, description = "招待リンク(/invite/コード)のコード。主催者以外には null")
                                 String inviteCode,
                                 boolean cancelled,
                                 @Schema(description = "自分が主催しているか") boolean hosting,
+                                @Schema(description = "自分が参加しているか") boolean joined,
                                 PublicUser host,
                                 @Schema(types = {"string", "null"}, description = "画像の URL。無ければ null") String imageUrl) {
-        static EventResponse from(Event e, String viewerId) {
+        static EventResponse from(Event e, String viewerId, long participantCount, boolean joined) {
             boolean hosting = e.isHostedBy(viewerId);
             return new EventResponse(e.getId().toString(), e.getTitle(), e.getDescription(), e.getCategory(),
                     e.getStartsAt(), e.getEndsAt(), e.isOnline(), e.getPrefecture(), e.getPlace(),
-                    hosting ? e.getOnlineUrl() : null, e.getCapacity(), e.isInviteOnly(),
-                    hosting && e.isInviteOnly() ? e.getInviteCode() : null, e.isCancelled(), hosting,
+                    hosting || joined ? e.getOnlineUrl() : null, e.getCapacity(), participantCount, e.isInviteOnly(),
+                    hosting && e.isInviteOnly() ? e.getInviteCode() : null, e.isCancelled(), hosting, joined,
                     PublicUser.from(e.getHost()), urlOf(e.getImage()));
         }
     }

@@ -7,12 +7,14 @@ import type { EventResponse } from "../api-schema";
 import { EditEventPage, NewEventPage } from "./EventFormPage";
 import { EventPage } from "./EventPage";
 import { HomePage } from "./HomePage";
+import { MyEventsPage } from "./MyEventsPage";
 
 const showError = vi.fn();
 const showToast = vi.fn();
-const me = { id: "u1", displayName: "アリス" };
+const ME = { id: "u1", displayName: "アリス" };
+let me: typeof ME | null = ME;
 vi.mock("../api", async (original) => ({ ...(await original<typeof import("../api")>()), api: vi.fn() }));
-vi.mock("../auth", () => ({ useAuth: () => ({ me, loading: false }), useMe: () => me }));
+vi.mock("../auth", () => ({ useAuth: () => ({ me, loading: false }), useMe: () => ME }));
 vi.mock("../feedback", () => ({ useFeedback: () => ({ showError, showToast, clearError: vi.fn() }) }));
 
 const later = (days: number, hours = 0) => new Date(Date.now() + days * 86400_000 + hours * 3600_000).toISOString();
@@ -21,7 +23,7 @@ function event(over: Partial<EventResponse> = {}): EventResponse {
   return {
     id: "7", title: "もくもく会", description: "説明です", category: "STUDY", startsAt: later(3), endsAt: later(3, 2),
     online: false, prefecture: "東京都", place: "青葉ビル", onlineUrl: null, capacity: 10, inviteOnly: false,
-    inviteCode: null, cancelled: false, hosting: false, imageUrl: null,
+    inviteCode: null, cancelled: false, hosting: false, joined: false, participantCount: 3, imageUrl: null,
     host: { id: "u2", displayName: "けんた", iconUpdatedAt: null, bio: null }, ...over,
   };
 }
@@ -34,6 +36,7 @@ function open(path: string) {
         <Route path="events/new" element={<NewEventPage />} />
         <Route path="events/:id" element={<EventPage />} />
         <Route path="events/:id/edit" element={<EditEventPage />} />
+        <Route path="me/events" element={<MyEventsPage hosting={false} />} />
         <Route path="invite/:code" element={<EventPage />} />
       </Routes>
     </MemoryRouter>,
@@ -42,6 +45,7 @@ function open(path: string) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  me = ME;
 });
 
 describe("一覧", () => {
@@ -93,16 +97,18 @@ describe("詳細", () => {
     open("/invite/abc");
     expect(await screen.findByText("けんたさんからの招待です")).toBeTruthy();
     expect(api).toHaveBeenCalledWith("/api/invites/abc");
-    expect(screen.getByText("参加する人だけに表示します")).toBeTruthy();
+    expect(screen.getByText("参加すると表示されます")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "編集する" })).toBeNull();
     expect(screen.queryByLabelText("招待リンク")).toBeNull();
   });
 
   it("主催者は、確かめてから中止できる", async () => {
-    vi.mocked(api).mockImplementation(async (path) => event({ hosting: true, cancelled: path.endsWith("/cancel") }));
+    vi.mocked(api).mockImplementation(async (path) =>
+      path.endsWith("/participants") ? [] : event({ hosting: true, cancelled: path.endsWith("/cancel") }),
+    );
     open("/events/7");
     await userEvent.click(await screen.findByRole("button", { name: "イベントを中止する" }));
-    expect(api).toHaveBeenCalledTimes(1);
+    expect(api).not.toHaveBeenCalledWith("/api/events/7/cancel", expect.anything());
     await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "中止する" }));
     expect(await screen.findByText("このイベントは中止になりました。")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "編集する" })).toBeNull();
@@ -110,7 +116,9 @@ describe("詳細", () => {
 
   it("主催者は、招待リンクを作り直せる", async () => {
     vi.mocked(api).mockImplementation(async (path) =>
-      event({ hosting: true, inviteOnly: true, inviteCode: path.endsWith("/invite-code") ? "new" : "old" }),
+      path.endsWith("/participants")
+        ? []
+        : event({ hosting: true, inviteOnly: true, inviteCode: path.endsWith("/invite-code") ? "new" : "old" }),
     );
     open("/events/7");
     expect((await screen.findByLabelText<HTMLInputElement>("招待リンク")).value).toMatch(/\/invite\/old$/);
@@ -126,6 +134,82 @@ describe("詳細", () => {
   });
 });
 
+describe("参加", () => {
+  it("招待リンクから参加すると、コードも送る", async () => {
+    vi.mocked(api).mockImplementation(async (_path, options) =>
+      event({ inviteOnly: true, joined: options?.method === "POST", participantCount: options ? 4 : 3 }),
+    );
+    open("/invite/abc");
+    expect(await screen.findByText("3 / 10人")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "参加する" }));
+    expect(await screen.findByText("参加予定です")).toBeTruthy();
+    expect(api).toHaveBeenCalledWith("/api/events/7/participation", { method: "POST", body: { inviteCode: "abc" } });
+    expect(screen.getByText("4 / 10人")).toBeTruthy();
+  });
+
+  it("確かめてから取り消し、読み直す", async () => {
+    let joined = true;
+    vi.mocked(api).mockImplementation(async (_path, options) => {
+      if (options?.method === "DELETE") joined = false;
+      return event({ joined });
+    });
+    open("/events/7");
+    await userEvent.click(await screen.findByRole("button", { name: "参加を取り消す" }));
+    expect(joined).toBe(true);
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "取り消す" }));
+    expect(await screen.findByRole("button", { name: "参加する" })).toBeTruthy();
+  });
+
+  it("押す直前に満席になったら、理由を出して満席の表示に変える", async () => {
+    let full = false;
+    vi.mocked(api).mockImplementation(async (_path, options) => {
+      if (options?.method === "POST") {
+        full = true;
+        throw new ApiError(409, "満席になりました");
+      }
+      return event({ participantCount: full ? 10 : 9 });
+    });
+    open("/events/7");
+    await userEvent.click(await screen.findByRole("button", { name: "参加する" }));
+    expect(await screen.findByRole("button", { name: "満席です" })).toBeTruthy();
+    expect(showError).toHaveBeenCalledWith("満席になりました");
+  });
+
+  it("ログインしていない人は、ログインしてこの画面に戻る", async () => {
+    me = null;
+    vi.mocked(api).mockResolvedValue(event());
+    open("/invite/abc");
+    const link = await screen.findByRole("link", { name: "ログインして参加する" });
+    expect(link.getAttribute("href")).toBe("/login?next=%2Finvite%2Fabc");
+  });
+
+  it("主催者には、参加者を見せる", async () => {
+    vi.mocked(api).mockImplementation(async (path) =>
+      path.endsWith("/participants")
+        ? [{ id: "u3", displayName: "ゆい", iconUpdatedAt: null, bio: null }]
+        : event({ hosting: true, participantCount: 1 }),
+    );
+    open("/events/7");
+    const list = await screen.findByRole("list", { name: "参加者" });
+    expect(await within(list).findByText("ゆい")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "参加する" })).toBeNull();
+  });
+});
+
+describe("マイページ", () => {
+  it("終わったイベントに切り替えられる", async () => {
+    vi.mocked(api).mockImplementation(async (path) =>
+      path.includes("past=true")
+        ? { events: [event({ title: "先月の会", joined: true })], nextCursor: null, total: 1 }
+        : { events: [], nextCursor: null, total: 0 },
+    );
+    open("/me/events");
+    expect(await screen.findByText("参加するイベントはまだありません。")).toBeTruthy();
+    await userEvent.click(screen.getByLabelText("終わったイベントを見る"));
+    expect(await screen.findByRole("link", { name: "先月の会" })).toBeTruthy();
+  });
+});
+
 describe("投稿と編集", () => {
   it("足りないところを教え、最初の欄に移る", async () => {
     open("/events/new");
@@ -137,7 +221,7 @@ describe("投稿と編集", () => {
   });
 
   it("日本時間の入力を UTC で送り、詳細へ移る", async () => {
-    vi.mocked(api).mockResolvedValue(event({ hosting: true }));
+    vi.mocked(api).mockImplementation(async (path) => (path.endsWith("/participants") ? [] : event({ hosting: true })));
     open("/events/new");
     await userEvent.type(screen.getByLabelText("タイトル"), "会議");
     // うるう年の2月29日に当たらないよう、3月2日にする
@@ -167,6 +251,7 @@ describe("投稿と編集", () => {
   it("画像だけ失敗しても、保存できたことを伝えて詳細へ移る", async () => {
     vi.mocked(api).mockImplementation(async (path) => {
       if (path.endsWith("/image")) throw new ApiError(500, "失敗");
+      if (path.endsWith("/participants")) return [];
       return event({ hosting: true, imageUrl: "/api/event-images/k" });
     });
     open("/events/7/edit");

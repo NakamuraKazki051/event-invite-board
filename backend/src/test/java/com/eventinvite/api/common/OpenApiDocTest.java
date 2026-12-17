@@ -81,7 +81,7 @@ class OpenApiDocTest extends ApiTestSupport {
                 "POST /api/auth/forgot-password", "POST /api/auth/reset-password",
                 "GET /api/users/{id}/icon",
                 "GET /api/events", "GET /api/events/{id}", "GET /api/invites/{code}", "GET /api/event-images/{key}"), publicApis);
-        assertEquals(20, needLogin);
+        assertEquals(24, needLogin);
     }
 
     /** 入力の確認で先に 400 にならないよう、仕様書の必須の項目を埋める */

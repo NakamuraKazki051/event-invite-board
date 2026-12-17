@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import type { EventSummary } from "../api-schema";
-import { CATEGORIES, groupByDay, isOver, japanDate, placeText, timeRange } from "../events";
+import { CATEGORIES, groupByDay, isFull, isOver, japanDate, placeText, timeRange } from "../events";
 
 /** 日付ごとにまとめたイベントの一覧 */
 export function EventList({ events }: { events: EventSummary[] }) {
@@ -22,6 +22,14 @@ export function EventList({ events }: { events: EventSummary[] }) {
   });
 }
 
+function Seats({ event }: { event: EventSummary }) {
+  if (event.cancelled) return <span className="state cancelled">中止</span>;
+  if (isOver(event)) return <span>終了</span>;
+  if (isFull(event)) return <span className="state full">満席</span>;
+  if (event.capacity === null) return <span>{event.participantCount}人が参加</span>;
+  return <span>残り{event.capacity - event.participantCount}席</span>;
+}
+
 function EventItem({ event }: { event: EventSummary }) {
   return (
     <li className={event.cancelled ? "notice off" : "notice"}>
@@ -36,13 +44,8 @@ function EventItem({ event }: { event: EventSummary }) {
         <div className="facts">
           {event.inviteOnly && <span className="state invite">招待制</span>}
           <span>{CATEGORIES[event.category]}</span>
-          {event.cancelled ? (
-            <span className="state cancelled">中止</span>
-          ) : isOver(event) ? (
-            <span>終了</span>
-          ) : (
-            event.capacity !== null && <span>定員{event.capacity}人</span>
-          )}
+          <Seats event={event} />
+          {event.joined && <span className="state">{isOver(event) ? "参加" : "参加予定"}</span>}
           {event.hosting && <span className="state">主催</span>}
         </div>
       </div>

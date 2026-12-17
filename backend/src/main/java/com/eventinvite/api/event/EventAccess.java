@@ -10,9 +10,11 @@ import java.time.Instant;
 public class EventAccess {
 
     private final EventRepository events;
+    private final ParticipationRepository participations;
 
-    public EventAccess(EventRepository events) {
+    public EventAccess(EventRepository events, ParticipationRepository participations) {
         this.events = events;
+        this.participations = participations;
     }
 
     /** 無いイベントと見せられないイベントで、同じ応答にする(招待制のイベントがあることも知らせない) */
@@ -20,26 +22,47 @@ public class EventAccess {
         return ApiException.notFound("イベントが見つかりません");
     }
 
+    /** 招待コード無しで見る。招待制のイベントは、主催者と参加している人だけが見られる */
     public Event visible(Long id, String viewerId) {
         Event event = events.findWithHostById(id).orElseThrow(EventAccess::notFound);
-        if (event.isInviteOnly() && !event.isHostedBy(viewerId)) {
-            throw notFound();
-        }
+        requireVisible(event, viewerId, null);
         return event;
     }
 
     /** 主催者が変えるために、行をロックして読む。中止・終了したイベントは変えられない */
     public Event lockForChange(Long id, String userId) {
         Event event = events.findByIdForUpdate(id).orElseThrow(EventAccess::notFound);
+        requireVisible(event, userId, null);
         if (!event.isHostedBy(userId)) {
-            throw event.isInviteOnly() ? notFound() : ApiException.forbidden("主催者だけが操作できます");
+            throw ApiException.forbidden("主催者だけが操作できます");
         }
+        requireOpen(event);
+        return event;
+    }
+
+    /** 参加・取り消しのために、行をロックして読む。参加人数が変わる操作は、イベントごとに順に行われる */
+    public Event lockForParticipation(Long id, String userId, String inviteCode) {
+        Event event = events.findByIdForUpdate(id).orElseThrow(EventAccess::notFound);
+        requireVisible(event, userId, inviteCode);
+        requireOpen(event);
+        return event;
+    }
+
+    private void requireVisible(Event event, String viewerId, String inviteCode) {
+        boolean visible = !event.isInviteOnly() || event.isHostedBy(viewerId)
+                || event.getInviteCode().equals(inviteCode)
+                || viewerId != null && participations.isJoined(event.getId(), viewerId);
+        if (!visible) {
+            throw notFound();
+        }
+    }
+
+    private static void requireOpen(Event event) {
         if (event.isCancelled()) {
             throw ApiException.conflict("このイベントは中止になっています");
         }
         if (event.isOver(Instant.now())) {
             throw ApiException.conflict("このイベントは終了しています");
         }
-        return event;
     }
 }
