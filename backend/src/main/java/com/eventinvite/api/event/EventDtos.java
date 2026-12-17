@@ -47,6 +47,10 @@ public class EventDtos {
     public record JoinRequest(String inviteCode) {
     }
 
+    /** イベントそのものには入っていない、数えたものと、見ている人との関係 */
+    record ViewerState(long participantCount, boolean joined, boolean bookmarked) {
+    }
+
     /** 一覧の1件 */
     public record EventSummary(String id, String title, Category category, Instant startsAt, Instant endsAt, boolean online,
                                @Schema(types = {"string", "null"}) String prefecture,
@@ -56,11 +60,12 @@ public class EventDtos {
                                boolean inviteOnly, boolean cancelled,
                                @Schema(description = "自分が主催しているか") boolean hosting,
                                @Schema(description = "自分が参加しているか") boolean joined,
+                               @Schema(description = "「気になる」に入れているか") boolean bookmarked,
                                @Schema(types = {"string", "null"}, description = "画像の URL。無ければ null") String imageUrl) {
-        static EventSummary from(Event e, String viewerId, long participantCount, boolean joined) {
+        static EventSummary from(Event e, String viewerId, ViewerState state) {
             return new EventSummary(e.getId().toString(), e.getTitle(), e.getCategory(), e.getStartsAt(), e.getEndsAt(),
-                    e.isOnline(), e.getPrefecture(), e.getPlace(), e.getCapacity(), participantCount, e.isInviteOnly(),
-                    e.isCancelled(), e.isHostedBy(viewerId), joined, urlOf(e.getImage()));
+                    e.isOnline(), e.getPrefecture(), e.getPlace(), e.getCapacity(), state.participantCount(), e.isInviteOnly(),
+                    e.isCancelled(), e.isHostedBy(viewerId), state.joined(), state.bookmarked(), urlOf(e.getImage()));
         }
     }
 
@@ -84,14 +89,15 @@ public class EventDtos {
                                 boolean cancelled,
                                 @Schema(description = "自分が主催しているか") boolean hosting,
                                 @Schema(description = "自分が参加しているか") boolean joined,
+                                @Schema(description = "「気になる」に入れているか") boolean bookmarked,
                                 PublicUser host,
                                 @Schema(types = {"string", "null"}, description = "画像の URL。無ければ null") String imageUrl) {
-        static EventResponse from(Event e, String viewerId, long participantCount, boolean joined) {
+        static EventResponse from(Event e, String viewerId, ViewerState state) {
             boolean hosting = e.isHostedBy(viewerId);
             return new EventResponse(e.getId().toString(), e.getTitle(), e.getDescription(), e.getCategory(),
                     e.getStartsAt(), e.getEndsAt(), e.isOnline(), e.getPrefecture(), e.getPlace(),
-                    hosting || joined ? e.getOnlineUrl() : null, e.getCapacity(), participantCount, e.isInviteOnly(),
-                    hosting && e.isInviteOnly() ? e.getInviteCode() : null, e.isCancelled(), hosting, joined,
+                    hosting || state.joined() ? e.getOnlineUrl() : null, e.getCapacity(), state.participantCount(), e.isInviteOnly(),
+                    hosting && e.isInviteOnly() ? e.getInviteCode() : null, e.isCancelled(), hosting, state.joined(), state.bookmarked(),
                     PublicUser.from(e.getHost()), urlOf(e.getImage()));
         }
     }

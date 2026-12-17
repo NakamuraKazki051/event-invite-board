@@ -26,7 +26,7 @@ function event(over: Partial<EventResponse> = {}): EventResponse {
   return {
     id: "7", title: "もくもく会", description: "説明です", category: "STUDY", startsAt: later(3), endsAt: later(3, 2),
     online: false, prefecture: "東京都", place: "青葉ビル", onlineUrl: null, capacity: 10, inviteOnly: false,
-    inviteCode: null, cancelled: false, hosting: false, joined: false, participantCount: 3, imageUrl: null,
+    inviteCode: null, cancelled: false, hosting: false, joined: false, bookmarked: false, participantCount: 3, imageUrl: null,
     host: { id: "u2", displayName: "けんた", iconUpdatedAt: null, bio: null }, ...over,
   };
 }
@@ -39,7 +39,7 @@ function open(path: string) {
         <Route path="events/new" element={<NewEventPage />} />
         <Route path="events/:id" element={<EventPage />} />
         <Route path="events/:id/edit" element={<EditEventPage />} />
-        <Route path="me/events" element={<MyEventsPage hosting={false} />} />
+        <Route path="me/events" element={<MyEventsPage kind="JOINED" />} />
         <Route path="invite/:code" element={<EventPage />} />
       </Routes>
     </MemoryRouter>,

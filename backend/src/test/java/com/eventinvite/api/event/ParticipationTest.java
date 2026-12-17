@@ -202,11 +202,11 @@ class ParticipationTest extends EventTestSupport {
         join(old, guest, null);
         finish(old);
 
-        assertEquals(List.of("招待制"), myEvents(guest, ""));
-        assertEquals(List.of("終わった会"), myEvents(guest, "past=true"));
-        assertEquals(List.of(), myEvents(guest, "hosting=true"));
-        assertEquals(List.of("招待制", "参加しない会"), myEvents(host, "hosting=true"));
-        assertEquals(List.of("終わった会"), myEvents(host, "hosting=true&past=true"));
+        assertEquals(List.of("招待制"), myEvents(guest, "kind=JOINED"));
+        assertEquals(List.of("終わった会"), myEvents(guest, "kind=JOINED&past=true"));
+        assertEquals(List.of(), myEvents(guest, "kind=HOSTING"));
+        assertEquals(List.of("招待制", "参加しない会"), myEvents(host, "kind=HOSTING"));
+        assertEquals(List.of("終わった会"), myEvents(host, "kind=HOSTING&past=true"));
     }
 
     @Test
@@ -224,9 +224,9 @@ class ParticipationTest extends EventTestSupport {
         jdbc.update("INSERT INTO events (host_id, title, description, category, starts_at, ends_at, online, invite_only, created_at)"
                 + " VALUES (?, '会 20', '説明', 'OTHER', ?, ?, TRUE, FALSE, ?)", userId, start, end, start);
         em.clear();
-        JsonNode first = body(perform(get("/api/me/events?hosting=true&past=true").cookie(guest)));
+        JsonNode first = body(perform(get("/api/me/events?kind=HOSTING&past=true").cookie(guest)));
         assertEquals("会 20", first.get("events").get(0).get("title").asString());
         assertEquals(List.of("会 0"),
-                myEvents(guest, "hosting=true&past=true&cursor=" + first.get("nextCursor").asString()));
+                myEvents(guest, "kind=HOSTING&past=true&cursor=" + first.get("nextCursor").asString()));
     }
 }

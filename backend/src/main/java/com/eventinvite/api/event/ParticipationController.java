@@ -7,13 +7,14 @@ import com.eventinvite.api.common.OpenApiConfig;
 import com.eventinvite.api.event.EventDtos.EventPage;
 import com.eventinvite.api.event.EventDtos.EventResponse;
 import com.eventinvite.api.event.EventDtos.JoinRequest;
+import com.eventinvite.api.notification.Notification;
+import com.eventinvite.api.notification.Notifier;
+import com.eventinvite.api.user.User;
 import com.eventinvite.api.user.UserDtos.PublicUser;
 import com.eventinvite.api.user.UserRepository;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.persistence.criteria.Root;
-import jakarta.persistence.criteria.Subquery;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Limit;
@@ -39,20 +40,26 @@ import java.util.List;
 @Tag(name = OpenApiConfig.TAG_PARTICIPATION)
 public class ParticipationController {
 
+    public enum MyEventKind {
+        JOINED, HOSTING, BOOKMARKED
+    }
+
     static final int PARTICIPANTS_MAX = 1000;
 
     private final ParticipationRepository participations;
     private final EventAccess access;
     private final EventViews views;
     private final UserRepository users;
+    private final Notifier notifier;
     private final CurrentUser currentUser;
 
     public ParticipationController(ParticipationRepository participations, EventAccess access, EventViews views,
-                                   UserRepository users, CurrentUser currentUser) {
+                                   UserRepository users, Notifier notifier, CurrentUser currentUser) {
         this.participations = participations;
         this.access = access;
         this.views = views;
         this.users = users;
+        this.notifier = notifier;
         this.currentUser = currentUser;
     }
 
@@ -76,7 +83,9 @@ public class ParticipationController {
             if (event.getCapacity() != null && participations.countByEvent(id) >= event.getCapacity()) {
                 throw ApiException.conflict("満席になりました");
             }
-            participations.saveAndFlush(new Participation(event, users.findById(userId).orElseThrow(), Instant.now()));
+            User user = users.findById(userId).orElseThrow();
+            participations.saveAndFlush(new Participation(event, user, Instant.now()));
+            notifier.toHost(event, Notification.Kind.JOINED, user);
         }
         return views.response(event, userId);
     }
@@ -105,13 +114,13 @@ public class ParticipationController {
         return participations.findParticipants(id, Limit.of(PARTICIPANTS_MAX)).stream().map(PublicUser::from).toList();
     }
 
-    @Operation(operationId = "listMyEvents", summary = "自分が参加する・主催するイベント",
+    @Operation(operationId = "listMyEvents", summary = "自分が参加する・主催する・気になるイベント",
             description = "招待制と中止のイベントも含む。これからのものは開始の近い順、終わったものは新しい順に20件ずつ")
     @ApiErrors(400)
     @GetMapping("/me/events")
     @Transactional(readOnly = true)
     public EventPage myEvents(
-            @Parameter(description = "true なら主催するイベント、false なら参加するイベント") @RequestParam(defaultValue = "false") boolean hosting,
+            @Parameter(description = "JOINED: 参加する / HOSTING: 主催する / BOOKMARKED: 気になる") @RequestParam MyEventKind kind,
             @Parameter(description = "true なら終わったイベント") @RequestParam(defaultValue = "false") boolean past,
             @Parameter(description = "前のページの nextCursor") @RequestParam(required = false) String cursor,
             HttpServletRequest httpRequest) {
@@ -119,20 +128,11 @@ public class ParticipationController {
         Instant now = Instant.now();
         Specification<Event> when = (event, query, cb) -> past
                 ? cb.lessThanOrEqualTo(event.get("endsAt"), now) : cb.greaterThan(event.get("endsAt"), now);
-        return views.page(when.and(hosting ? hostedBy(userId) : joinedBy(userId)), cursor, past, userId);
-    }
-
-    private static Specification<Event> hostedBy(String userId) {
-        return (event, query, cb) -> cb.equal(event.get("host").get("id"), userId);
-    }
-
-    private static Specification<Event> joinedBy(String userId) {
-        return (event, query, cb) -> {
-            Subquery<Long> joined = query.subquery(Long.class);
-            Root<Participation> participation = joined.from(Participation.class);
-            joined.select(participation.get("event").get("id"))
-                    .where(cb.equal(participation.get("user").get("id"), userId));
-            return event.get("id").in(joined);
-        };
+        return views.page(when.and(switch (kind) {
+            case HOSTING -> EventSearch.hostedBy(userId);
+            case JOINED -> EventSearch.joinedBy(userId);
+            // 後から招待制に変わったイベントは、招待リンクが無いと見られないので出さない
+            case BOOKMARKED -> EventSearch.bookmarkedBy(userId).and((event, query, cb) -> cb.isFalse(event.get("inviteOnly")));
+        }), cursor, past, userId);
     }
 }

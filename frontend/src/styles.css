@@ -175,6 +175,29 @@ textarea { resize: vertical; line-height: 1.7; }
 .state.invite { color: var(--invite); }
 .more { display: flex; margin: 24px 0 0 120px; }
 
+.title-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; }
+/* ===== カレンダー ===== */
+.calendar-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 14px 0; font-size: 14px; }
+.calendar-bar a { margin-left: auto; }
+.calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.calendar > * { background: var(--paper); }
+.calendar-weekday { padding: 4px; text-align: center; font-size: 13px; color: var(--muted); }
+.calendar-day { display: flex; flex-direction: column; align-items: stretch; gap: 2px; min-height: 92px; padding: 6px 8px; border: 0; color: var(--text); font: inherit; font-size: 13px; line-height: 1.5; text-align: left; cursor: pointer; }
+.calendar-day:disabled { color: var(--muted); cursor: default; }
+.calendar-day:not(:disabled):hover, .calendar-day[aria-pressed="true"] { background: var(--accent-soft); }
+.calendar-day:focus-visible { outline-offset: -3px; }
+.calendar-day.today b { align-self: flex-start; padding: 0 7px; border-radius: 4px; background: var(--accent); color: var(--on-accent); }
+.calendar-title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.calendar-title.off { text-decoration: line-through; color: var(--muted); }
+.calendar-count { display: none; }
+/* ===== 通知 ===== */
+.unread-count { display: inline-block; min-width: 20px; margin-left: 4px; padding: 0 6px; border-radius: 10px; background: #fff; color: #1d5b4a; font-size: 12px; font-weight: 700; text-align: center; }
+.notifications { list-style: none; margin-bottom: 16px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); }
+.notifications li + li { border-top: 1px solid var(--line); }
+.notifications a { display: grid; gap: 2px; padding: 14px 18px; color: var(--text); text-decoration: none; }
+.notifications a:hover { background: var(--accent-soft); }
+.notifications .badge { margin: 0 4px 0 0; }
+
 /* ===== イベントの詳細 ===== */
 .detail { display: grid; grid-template-columns: minmax(0, 1fr) 300px; grid-template-rows: auto 1fr; gap: 0 28px; align-items: start; }
 .detail .head { grid-column: 1; border-bottom: 0; border-radius: 4px 4px 0 0; padding-bottom: 0; }
@@ -252,6 +275,10 @@ textarea { resize: vertical; line-height: 1.7; }
   .notice { padding: 12px 14px; gap: 10px; }
   .notice .thumb { width: 76px; height: 60px; }
   .more { margin-left: 0; }
+  .calendar-day { min-height: 56px; padding: 4px; align-items: center; }
+  .calendar-day.today b { align-self: center; }
+  .calendar-title { display: none; }
+  .calendar-count { display: block; font-size: 12px; color: var(--accent); font-weight: 700; }
   .detail { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 14px; }
   .detail .head, .detail .body { border: 1px solid var(--line); border-radius: 4px; padding: 20px 16px; }
   .detail .head.invited { border-top: 0; padding-top: 28px; }

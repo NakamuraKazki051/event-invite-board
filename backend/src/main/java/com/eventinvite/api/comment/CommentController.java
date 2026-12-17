@@ -11,6 +11,9 @@ import com.eventinvite.api.common.PublicApi;
 import com.eventinvite.api.common.RateLimiter;
 import com.eventinvite.api.event.Event;
 import com.eventinvite.api.event.EventAccess;
+import com.eventinvite.api.notification.Notification;
+import com.eventinvite.api.notification.Notifier;
+import com.eventinvite.api.user.User;
 import com.eventinvite.api.user.UserRepository;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -47,14 +50,16 @@ public class CommentController {
     private final CommentRepository comments;
     private final EventAccess access;
     private final UserRepository users;
+    private final Notifier notifier;
     private final CurrentUser currentUser;
     private final RateLimiter rateLimiter;
 
     public CommentController(CommentRepository comments, EventAccess access, UserRepository users,
-                             CurrentUser currentUser, RateLimiter rateLimiter) {
+                             Notifier notifier, CurrentUser currentUser, RateLimiter rateLimiter) {
         this.comments = comments;
         this.access = access;
         this.users = users;
+        this.notifier = notifier;
         this.currentUser = currentUser;
         this.rateLimiter = rateLimiter;
     }
@@ -93,8 +98,9 @@ public class CommentController {
         if (!rateLimiter.tryAcquire("comment:" + userId, POSTS, POST_WINDOW)) {
             throw ApiException.tooManyRequests("コメントの回数が多すぎます。少し待ってからもう一度お試しください");
         }
-        Comment comment = comments.save(
-                new Comment(event, users.findById(userId).orElseThrow(), request.body().strip(), Instant.now()));
+        User user = users.findById(userId).orElseThrow();
+        Comment comment = comments.save(new Comment(event, user, request.body().strip(), Instant.now()));
+        notifier.toHost(event, Notification.Kind.COMMENTED, user);
         return CommentResponse.from(comment, event.getHost().getId(), userId);
     }
 

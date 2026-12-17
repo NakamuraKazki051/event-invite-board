@@ -3,6 +3,7 @@ package com.eventinvite.api.event;
 import com.eventinvite.api.event.EventDtos.EventPage;
 import com.eventinvite.api.event.EventDtos.EventResponse;
 import com.eventinvite.api.event.EventDtos.EventSummary;
+import com.eventinvite.api.event.EventDtos.ViewerState;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
@@ -20,16 +21,17 @@ public class EventViews {
 
     private final EventRepository events;
     private final ParticipationRepository participations;
+    private final BookmarkRepository bookmarks;
 
-    public EventViews(EventRepository events, ParticipationRepository participations) {
+    public EventViews(EventRepository events, ParticipationRepository participations, BookmarkRepository bookmarks) {
         this.events = events;
         this.participations = participations;
+        this.bookmarks = bookmarks;
     }
 
     /** viewerId は見ている人。ログインしていなければ null */
     EventResponse response(Event event, String viewerId) {
-        boolean joined = viewerId != null && participations.isJoined(event.getId(), viewerId);
-        return EventResponse.from(event, viewerId, participations.countByEvent(event.getId()), joined);
+        return EventResponse.from(event, viewerId, states(List.of(event.getId()), viewerId).get(event.getId()));
     }
 
     /** 条件に合うイベントを1ページ分。newestFirst なら開始の遅い順 */
@@ -43,15 +45,26 @@ public class EventViews {
                 found.size() > PAGE_SIZE ? EventCursor.of(page.getLast()).toString() : null, events.count(matching));
     }
 
+    /** 条件に合うイベントを、開始の近い順に max 件まで */
+    List<EventSummary> first(Specification<Event> matching, int max, String viewerId) {
+        return summaries(events.findBy(matching, query -> query.sortBy(Sort.by("startsAt", "id")).limit(max).all()), viewerId);
+    }
+
     private List<EventSummary> summaries(List<Event> page, String viewerId) {
-        if (page.isEmpty()) {
-            return List.of();
+        Map<Long, ViewerState> states = states(page.stream().map(Event::getId).toList(), viewerId);
+        return page.stream().map(e -> EventSummary.from(e, viewerId, states.get(e.getId()))).toList();
+    }
+
+    /** イベントごとに問い合わせず、まとめて数える */
+    private Map<Long, ViewerState> states(List<Long> ids, String viewerId) {
+        if (ids.isEmpty()) {
+            return Map.of();
         }
-        List<Long> ids = page.stream().map(Event::getId).toList();
         Map<Long, Long> counts = participations.countByEvents(ids).stream()
                 .collect(Collectors.toMap(ParticipationRepository.EventCount::eventId, ParticipationRepository.EventCount::count));
         Set<Long> joined = viewerId == null ? Set.of() : participations.findJoinedEventIds(viewerId, ids);
-        return page.stream().map(e -> EventSummary.from(e, viewerId, counts.getOrDefault(e.getId(), 0L),
-                joined.contains(e.getId()))).toList();
+        Set<Long> bookmarked = viewerId == null ? Set.of() : bookmarks.findBookmarkedEventIds(viewerId, ids);
+        return ids.stream().collect(Collectors.toMap(id -> id,
+                id -> new ViewerState(counts.getOrDefault(id, 0L), joined.contains(id), bookmarked.contains(id))));
     }
 }
