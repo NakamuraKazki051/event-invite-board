@@ -1,0 +1,58 @@
+spring:
+  application:
+    name: event-invite-api
+  config:
+    import: classpath:springdoc.yml
+  # ローカルはリポジトリ直下の docker-compose.yml の MySQL(localhost:3308)。本番は環境変数で上書きする
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3308/eventinvite_development}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:eventinvite}
+  # テーブルは Flyway が db/migration の SQL で作る。Hibernate はエンティティと合っているかを確かめるだけ
+  flyway:
+    placeholders:
+      icon_data_type: MEDIUMBLOB
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  # アイコンの1MBは MeController が確かめる。ここでは、極端に大きいものだけを先に断る
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
+app:
+  # ログインの証明。HttpOnly の Cookie EVENT_TOKEN(アクセストークン、JWT)と EVENT_REFRESH(リフレッシュトークン)で渡す
+  auth:
+    # 署名の鍵(32文字以上)。空ならアプリの起動ごとに作る(ローカル用。再起動するとログアウトになる)
+    jwt-secret: ${JWT_SECRET:}
+    # アクセストークン(JWT)の有効期限。切れたらリフレッシュトークンで作り直す
+    access-token-ttl: 15m
+    # リフレッシュトークンの有効期限。使うたびに取り替えて延びるので「最後の操作から7日」になる
+    refresh-token-ttl: 7d
+    # AWS(https)では true。ローカルは http なので false(true だとログインできない)
+    cookie-secure: ${SESSION_COOKIE_SECURE:false}
+  # AWS だけで使う。CloudFront が付ける秘密のヘッダーの値(OriginSecretFilter)
+  origin-secret: ${APP_ORIGIN_SECRET:}
+  # 1つの IP から1時間に登録できる回数。ローカルと E2E テストでは止めない(AWS は5)
+  register:
+    per-hour: ${REGISTER_PER_HOUR:100000}
+  # 確認メールのリンクの先。AWS は CloudFront の URL
+  public-url: ${APP_PUBLIC_URL:http://localhost:5173}
+  # 登録やメールアドレスの変更で、メールの確認を求めるか(負荷試験だけ false)
+  email-verification:
+    required: ${EMAIL_VERIFICATION_REQUIRED:true}
+  # 確認メールを送る Gmail。username が空なら送らず、リンクをログに出す(ローカル)
+  mail:
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+
+server:
+  port: 8080
+  # 画面のファイルや JSON を圧縮して送る
+  compression:
+    enabled: true
+  tomcat:
+    # 大きすぎるファイルを断るとき、これより大きいと途中で接続を切る。ブラウザが 413 を受け取れるよう、既定の2MBより広げる
+    max-swallow-size: 32MB

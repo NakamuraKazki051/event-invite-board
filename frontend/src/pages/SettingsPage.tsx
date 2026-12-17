@@ -1,0 +1,324 @@
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { api, errorMessage } from "../api";
+import { useAuth, useMe } from "../auth";
+import { Avatar } from "../components/Avatar";
+import { ConfirmDialog } from "../components/ConfirmDialog";
+import { useFeedback } from "../feedback";
+import { BIO_MAX, countChars, DISPLAY_NAME_MAX, displayNameLength } from "../text";
+import { currentTheme, saveTheme } from "../theme";
+import type { Me } from "../types";
+import { SessionSettings } from "./SessionSettings";
+import { TwoFactorSettings } from "./TwoFactorSettings";
+
+const ICON_MAX_BYTES = 1024 * 1024;
+
+export function SettingsPage() {
+  return (
+    <div className="narrow stack">
+      <h1>設定</h1>
+      <ProfileForm />
+      <EmailForm />
+      <PasswordForm />
+      <TwoFactorSettings />
+      <SessionSettings />
+      <ThemeSetting />
+      <DeleteAccountForm />
+    </div>
+  );
+}
+
+/** 画面の明るさ。このブラウザにだけ覚えておく */
+function ThemeSetting() {
+  const [dark, setDark] = useState(() => currentTheme() === "dark");
+  return (
+    <section className="sheet form">
+      <h2>画面の明るさ</h2>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={dark}
+          onChange={(e) => {
+            setDark(e.target.checked);
+            saveTheme(e.target.checked ? "dark" : "light");
+          }}
+        />
+        暗い画面にする
+      </label>
+    </section>
+  );
+}
+
+/** アカウントの削除。パスワードを入れて、確認のダイアログでもう一度押す */
+function DeleteAccountForm() {
+  const { deleteAccount } = useAuth();
+  const { showError, showToast } = useFeedback();
+  const [password, setPassword] = useState("");
+  const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  function ask(event: FormEvent) {
+    event.preventDefault();
+    if (!password) {
+      showError("パスワードを入力してください");
+      return;
+    }
+    setConfirming(true);
+  }
+
+  async function confirm() {
+    setConfirming(false);
+    setDeleting(true);
+    try {
+      await deleteAccount(password);
+      showToast("アカウントを削除しました");
+    } catch (e) {
+      showError(errorMessage(e));
+      setDeleting(false);
+    }
+  }
+
+  return (
+    <form className="sheet form" onSubmit={ask} noValidate>
+      <h2>アカウントの削除</h2>
+      <p className="muted">プロフィールやアイコンもすべて消え、元に戻せません。</p>
+      <label>
+        パスワード
+        <input name="deletePassword" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+      </label>
+      <button type="submit" className="button danger" disabled={deleting}>
+        アカウントを削除する
+      </button>
+      {confirming && (
+        <ConfirmDialog
+          title="アカウントを削除しますか？"
+          message="すべてのデータが消え、元に戻せません。"
+          confirmLabel="削除する"
+          onConfirm={confirm}
+          onCancel={() => setConfirming(false)}
+        />
+      )}
+    </form>
+  );
+}
+
+/** 表示名・自己紹介・アイコン。「保存する」でまとめて送る */
+function ProfileForm() {
+  const me = useMe();
+  const { updateMe } = useAuth();
+  const { showError, clearError, showToast } = useFeedback();
+  const [displayName, setDisplayName] = useState(me.displayName);
+  const [bio, setBio] = useState(me.bio ?? "");
+  // 保存前に選んだアイコン。undefined: 変えない / null: 外す / File: 新しい画像
+  const [icon, setIcon] = useState<File | null | undefined>(undefined);
+  const [preview, setPreview] = useState<string | null | undefined>(undefined);
+  const [saving, setSaving] = useState(false);
+
+  // 選んだ画像のプレビュー用 URL は、使い終わったら解放する
+  useEffect(() => {
+    if (!(icon instanceof File)) {
+      setPreview(icon === null ? null : undefined);
+      return;
+    }
+    const url = URL.createObjectURL(icon);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [icon]);
+
+  function pickIcon(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!["image/jpeg", "image/png"].includes(file.type)) {
+      showError("アイコン画像は JPEG か PNG にしてください");
+      return;
+    }
+    if (file.size > ICON_MAX_BYTES) {
+      showError("アイコン画像は1MBまでです");
+      return;
+    }
+    clearError();
+    setIcon(file);
+  }
+
+  const nameLength = displayNameLength(displayName.trim());
+  const bioLength = countChars(bio.trim());
+  const invalid = nameLength === 0 || nameLength > DISPLAY_NAME_MAX || bioLength > BIO_MAX;
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    if (invalid || saving) return;
+    setSaving(true);
+    try {
+      // 保存できた分はすぐ画面に反映する(このあとアイコンだけ失敗しても、表示名は保存済み)
+      updateMe(await api<Me>("/api/me/profile", {
+        method: "PATCH",
+        body: { displayName: displayName.trim(), bio: bio.trim() },
+      }));
+      if (icon instanceof File) {
+        const form = new FormData();
+        form.append("icon", icon);
+        updateMe(await api<Me>("/api/me/icon", { method: "PUT", form }));
+      } else if (icon === null) {
+        updateMe(await api<Me>("/api/me/icon", { method: "DELETE" }));
+      }
+      setIcon(undefined);
+      showToast("プロフィールを保存しました");
+    } catch (e) {
+      showError(errorMessage(e));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const hasIcon = icon instanceof File || (icon === undefined && me.iconUpdatedAt !== null);
+  return (
+    <form className="sheet form" onSubmit={save} noValidate>
+      <h2>プロフィール</h2>
+      <div className="icon-edit">
+        <Avatar user={{ ...me, displayName: displayName.trim() || "?" }} large previewSrc={preview} />
+        <div className="icon-buttons">
+          <label className="button">
+            画像を選ぶ
+            <input name="icon" type="file" accept="image/jpeg,image/png" hidden onChange={pickIcon} />
+          </label>
+          {hasIcon && (
+            <button type="button" className="text-button" onClick={() => setIcon(null)}>
+              アイコンを外す
+            </button>
+          )}
+          <small className="muted">JPEG / PNG、1MBまで</small>
+        </div>
+      </div>
+      <label>
+        表示名
+        <input name="displayName" value={displayName} onChange={(e) => setDisplayName(e.target.value)} autoComplete="off" />
+        <small className={nameLength > DISPLAY_NAME_MAX ? "over" : undefined}>
+          {nameLength} / {DISPLAY_NAME_MAX}
+        </small>
+      </label>
+      <label>
+        自己紹介
+        <textarea name="bio" rows={3} value={bio} onChange={(e) => setBio(e.target.value)} />
+        <small className={bioLength > BIO_MAX ? "over" : undefined}>
+          {bioLength} / {BIO_MAX}
+        </small>
+      </label>
+      <button type="submit" className="button primary" disabled={invalid || saving}>
+        {saving ? "保存中…" : "保存する"}
+      </button>
+    </form>
+  );
+}
+
+/** メールアドレスの変更。本人確認のため今のパスワードも入れてもらう */
+function EmailForm() {
+  const me = useMe();
+  const { updateMe } = useAuth();
+  const { showError, showToast } = useFeedback();
+  const [email, setEmail] = useState(me.email);
+  const [password, setPassword] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    if (!email.trim() || !password) {
+      showError("新しいメールアドレスと今のパスワードを入力してください");
+      return;
+    }
+    setSaving(true);
+    try {
+      const requested = email.trim();
+      const updated = await api<Me>("/api/users/me", { method: "PUT", body: { email: requested, currentPassword: password } });
+      updateMe(updated);
+      setPassword("");
+      // 新しいアドレスの確認が要るときは、リンクを開くまで変わらない。欄も今のアドレスに戻す
+      setEmail(updated.email);
+      showToast(
+        updated.email === requested.toLowerCase()
+          ? "メールアドレスを変更しました"
+          : `${requested} に確認メールを送りました。リンクを開くと変更されます`,
+      );
+    } catch (e) {
+      showError(errorMessage(e));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form className="sheet form" onSubmit={save} noValidate>
+      <h2>メールアドレス</h2>
+      <label>
+        新しいメールアドレス
+        <input name="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+      </label>
+      <label>
+        今のパスワード
+        <input name="currentPassword" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+      </label>
+      <button type="submit" className="button primary" disabled={saving}>
+        変更する
+      </button>
+    </form>
+  );
+}
+
+/** パスワードの変更。変えると、ほかの端末のログインは切れる */
+function PasswordForm() {
+  const { updateMe } = useAuth();
+  const { showError, showToast } = useFeedback();
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    if (!current || !next) {
+      showError("今のパスワードと新しいパスワードを入力してください");
+      return;
+    }
+    if (next.length < 8 || next.length > 72) {
+      showError("パスワードは8〜72文字で入力してください");
+      return;
+    }
+    if (next !== confirm) {
+      showError("新しいパスワードが確認用と一致しません");
+      return;
+    }
+    setSaving(true);
+    try {
+      updateMe(await api<Me>("/api/users/me", { method: "PUT", body: { currentPassword: current, newPassword: next } }));
+      setCurrent("");
+      setNext("");
+      setConfirm("");
+      showToast("パスワードを変更しました。ほかの端末ではログインし直しになります");
+    } catch (e) {
+      showError(errorMessage(e));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form className="sheet form" onSubmit={save} noValidate>
+      <h2>パスワード</h2>
+      <label>
+        今のパスワード
+        <input name="currentPassword" type="password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" />
+      </label>
+      <label>
+        新しいパスワード
+        <input name="newPassword" type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" />
+        <small>8〜72文字</small>
+      </label>
+      <label>
+        新しいパスワード（確認）
+        <input name="confirmPassword" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
+      </label>
+      <button type="submit" className="button primary" disabled={saving}>
+        変更する
+      </button>
+    </form>
+  );
+}
