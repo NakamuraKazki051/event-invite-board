@@ -1,11 +1,8 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
-import { api } from "../api";
-import type { EventPage, EventSummary } from "../api-schema";
 import { useAuth } from "../auth";
-import { EventList } from "../components/EventList";
+import { PagedEvents, usePagedEvents } from "../components/PagedEvents";
 import { CATEGORIES, PREFECTURES } from "../events";
-import { usePaged } from "../usePaged";
 
 const FILTERS = ["q", "days", "place", "category"] as const;
 type Filter = (typeof FILTERS)[number];
@@ -33,16 +30,7 @@ export function HomePage() {
   const params = apiParams(filters).toString();
   const filtered = params !== "";
 
-  // me が変わると「主催」の印が変わるので、読み直す
-  const { items, total, hasMore, loading, error, loadMore, reload } = usePaged<EventSummary>(
-    `${me?.id ?? ""}?${params}`,
-    async (cursor) => {
-      const search = new URLSearchParams(params);
-      if (cursor) search.set("cursor", cursor);
-      const page = await api<EventPage>(`/api/events?${search}`);
-      return { items: page.events, next: page.nextCursor, total: page.total };
-    },
-  );
+  const list = usePagedEvents("/api/events", params, me?.id);
 
   const change = (name: Filter, value: string) =>
     setFilters(
@@ -120,42 +108,26 @@ export function HomePage() {
         </label>
       </form>
       <div className="result-line">
-        <span role="status">{total === null ? "" : `${total}件のイベント`}</span>
+        <span role="status">{list.total === null ? "" : `${list.total}件のイベント`}</span>
         {filtered && (
           <button type="button" className="text-button" onClick={clear}>
             条件をクリア
           </button>
         )}
       </div>
-      {error ? (
-        <div className="empty">
-          <p>{error}</p>
-          <button type="button" className="button" onClick={reload}>
-            もう一度読み込む
-          </button>
-        </div>
-      ) : (
-        <>
-          <EventList events={items} />
-          {total === 0 && (
-            <div className="empty">
-              <p>{filtered ? "条件に合うイベントはありません。" : "これからのイベントはまだありません。"}</p>
-              {filtered && (
-                <button type="button" className="button" onClick={clear}>
-                  条件をクリアして全部見る
-                </button>
-              )}
-            </div>
-          )}
-          {hasMore && (
-            <div className="more">
-              <button type="button" className="button" disabled={loading} onClick={loadMore}>
-                もっと見る
+      <PagedEvents
+        list={list}
+        empty={
+          <>
+            <p>{filtered ? "条件に合うイベントはありません。" : "これからのイベントはまだありません。"}</p>
+            {filtered && (
+              <button type="button" className="button" onClick={clear}>
+                条件をクリアして全部見る
               </button>
-            </div>
-          )}
-        </>
-      )}
+            )}
+          </>
+        }
+      />
     </>
   );
 }

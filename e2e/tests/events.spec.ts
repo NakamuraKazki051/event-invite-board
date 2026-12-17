@@ -93,7 +93,7 @@ test("主催者は編集と中止ができる", async ({ session }) => {
 
   const guest = await session();
   await guest.goto(host.url());
-  await expect(guest.getByText("参加する人だけに表示します")).toBeVisible();
+  await expect(guest.getByText("参加すると表示されます")).toBeVisible();
 
   await host.getByRole("button", { name: "イベントを中止する" }).click();
   await host.getByRole("dialog").getByRole("button", { name: "中止する" }).click();

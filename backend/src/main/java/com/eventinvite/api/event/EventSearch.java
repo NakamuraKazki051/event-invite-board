@@ -1,9 +1,7 @@
 package com.eventinvite.api.event;
 
-import com.eventinvite.api.common.ApiException;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Expression;
-import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.jpa.domain.Specification;
 
@@ -22,26 +20,6 @@ record EventSearch(String q, Integer days, Boolean online, String prefecture, Ca
     private static final int WORDS_MAX = 5;
     private static final char ESCAPE = '!';
     private static final ZoneId JAPAN = ZoneId.of("Asia/Tokyo");
-
-    /** 続きの目印。開始が同じイベントが抜けないよう、開始日時と ID の組にする */
-    record Cursor(Instant startsAt, long id) {
-
-        static Cursor parse(String value) {
-            if (value == null) {
-                return null;
-            }
-            try {
-                String[] parts = value.split("_", 2);
-                return new Cursor(Instant.ofEpochSecond(Long.parseLong(parts[0])), Long.parseLong(parts[1]));
-            } catch (RuntimeException e) {
-                throw ApiException.badRequest("cursor が不正です");
-            }
-        }
-
-        static String of(Event event) {
-            return event.getStartsAt().getEpochSecond() + "_" + event.getId();
-        }
-    }
 
     Specification<Event> matching(Instant now) {
         return (event, query, cb) -> {
@@ -68,17 +46,6 @@ record EventSearch(String q, Integer days, Boolean online, String prefecture, Ca
                         contains(cb, event.get("place"), word), contains(cb, event.get("prefecture"), word)));
             }
             return cb.and(all.toArray(Predicate[]::new));
-        };
-    }
-
-    static Specification<Event> after(Cursor cursor) {
-        return (event, query, cb) -> {
-            if (cursor == null) {
-                return cb.conjunction();
-            }
-            Path<Instant> startsAt = event.get("startsAt");
-            return cb.or(cb.greaterThan(startsAt, cursor.startsAt()),
-                    cb.and(cb.equal(startsAt, cursor.startsAt()), cb.greaterThan(event.get("id"), cursor.id())));
         };
     }
 

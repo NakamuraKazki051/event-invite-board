@@ -42,6 +42,7 @@ describe("画面の共通部分", () => {
     expect(await screen.findByRole("button", { name: "ログアウト" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "設定" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "投稿する" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "マイページ" })).toBeTruthy();
   });
 
   it("知らない URL は「見つかりません」を出す", async () => {

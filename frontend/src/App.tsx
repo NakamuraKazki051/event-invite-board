@@ -5,6 +5,7 @@ import { EditEventPage, NewEventPage } from "./pages/EventFormPage";
 import { EventPage } from "./pages/EventPage";
 import { HomePage } from "./pages/HomePage";
 import { LoginPage } from "./pages/LoginPage";
+import { MyEventsPage } from "./pages/MyEventsPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { ForgotPasswordPage, ResetPasswordPage } from "./pages/PasswordResetPages";
 import { SettingsPage } from "./pages/SettingsPage";
@@ -39,6 +40,22 @@ export function App() {
           element={
             <RequireAuth>
               <EditEventPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="me/events"
+          element={
+            <RequireAuth>
+              <MyEventsPage key="joined" hosting={false} />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="me/events/hosting"
+          element={
+            <RequireAuth>
+              <MyEventsPage key="hosting" hosting />
             </RequireAuth>
           }
         />

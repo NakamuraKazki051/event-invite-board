@@ -66,9 +66,13 @@ export interface EventResponse {
   /** 招待リンク(/invite/コード)のコード。主催者以外には null */
   inviteCode: string | null;
   inviteOnly: boolean;
+  /** 自分が参加しているか */
+  joined: boolean;
   online: boolean;
-  /** オンラインの参加URL。見てよい人以外には null */
+  /** オンラインの参加URL。主催者と参加している人以外には null */
   onlineUrl: string | null;
+  /** 参加人数。主催者は数えない */
+  participantCount: number;
   place: string | null;
   prefecture: string | null;
   startsAt: string;
@@ -87,7 +91,11 @@ export interface EventSummary {
   /** 画像の URL。無ければ null */
   imageUrl: string | null;
   inviteOnly: boolean;
+  /** 自分が参加しているか */
+  joined: boolean;
   online: boolean;
+  /** 参加人数。主催者は数えない */
+  participantCount: number;
   place: string | null;
   prefecture: string | null;
   startsAt: string;
@@ -96,6 +104,10 @@ export interface EventSummary {
 
 export interface ForgotPasswordRequest {
   email: string;
+}
+
+export interface JoinRequest {
+  inviteCode?: string;
 }
 
 export interface LoginRequest {

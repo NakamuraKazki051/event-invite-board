@@ -70,6 +70,10 @@ export function isOver(event: { endsAt: string }, now: number = Date.now()): boo
   return Date.parse(event.endsAt) <= now;
 }
 
+export function isFull(event: { capacity: number | null; participantCount: number }): boolean {
+  return event.capacity !== null && event.participantCount >= event.capacity;
+}
+
 /** 開始の日(日本時間)ごとにまとめる。並びは変えない */
 export function groupByDay(events: EventSummary[]) {
   const days = new Map<string, EventSummary[]>();

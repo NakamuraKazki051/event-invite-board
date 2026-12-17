@@ -123,7 +123,7 @@ class EventListTest extends EventTestSupport {
             create(host, venue("同時 " + (20 + i)));
         }
         JsonNode first = list();
-        assertEquals(EventController.PAGE_SIZE, first.get("events").size());
+        assertEquals(EventViews.PAGE_SIZE, first.get("events").size());
         assertEquals(25, first.get("total").asInt());
         JsonNode second = list("cursor", first.get("nextCursor").asString());
         assertEquals(List.of("同時 20", "同時 21", "同時 22", "同時 23", "同時 24"), titles(second));

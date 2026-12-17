@@ -20,6 +20,7 @@ export function Layout() {
             <nav aria-label="メニュー">
               {me ? (
                 <>
+                  <NavLink to="/me/events">マイページ</NavLink>
                   <NavLink to="/settings">設定</NavLink>
                   <button type="button" onClick={() => logout().catch((e) => showError(errorMessage(e)))}>
                     ログアウト
