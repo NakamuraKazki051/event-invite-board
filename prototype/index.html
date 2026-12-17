@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>イベント招待掲示板（画面の見本）</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 見本を確かめるための帯。本物のアプリには入れない -->
+  <div class="demo-bar">
+    <span>画面の見本（データは仮）</span>
+    <label>見る立場
+      <select id="role">
+        <option value="guest">ログインなし</option>
+        <option value="misaki">参加する人</option>
+        <option value="kenta">主催する人</option>
+      </select>
+    </label>
+    <a href="#/invite/k7Qm2xVt9RbLw4Zn">招待リンクを開いてみる</a>
+  </div>
+
+  <header class="header">
+    <div class="header-inner">
+      <a class="logo" href="#/">イベント招待掲示板</a>
+      <nav id="nav" aria-label="メニュー"></nav>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1"></main>
+
+  <dialog id="confirm" aria-labelledby="confirm-title">
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-text"></p>
+    <div class="dialog-actions">
+      <button type="button" class="button" id="confirm-no">やめる</button>
+      <button type="button" class="button danger" id="confirm-yes"></button>
+    </div>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
