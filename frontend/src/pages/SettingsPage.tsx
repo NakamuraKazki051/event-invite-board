@@ -23,9 +23,38 @@ export function SettingsPage() {
       <TwoFactorSettings />
       <SessionSettings />
       <RestrictionSettings />
+      <ReminderSetting />
       <ThemeSetting />
       <DeleteAccountForm />
     </div>
+  );
+}
+
+/** 前日のお知らせメール。チェックを変えるとすぐ保存する */
+function ReminderSetting() {
+  const me = useMe();
+  const { updateMe } = useAuth();
+  const { showError, showToast } = useFeedback();
+  const [saving, setSaving] = useState(false);
+  const save = async (reminderMail: boolean) => {
+    setSaving(true);
+    try {
+      updateMe(await api<Me>("/api/me/profile", { method: "PATCH", body: { reminderMail } }));
+      showToast(reminderMail ? "お知らせメールを受け取ります" : "お知らせメールを止めました");
+    } catch (e) {
+      showError(errorMessage(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <section className="sheet form">
+      <h2>お知らせメール</h2>
+      <label className="check">
+        <input type="checkbox" checked={me.reminderMail} disabled={saving} onChange={(e) => save(e.target.checked)} />
+        参加するイベントの前日に、メールで受け取る
+      </label>
+    </section>
   );
 }
 

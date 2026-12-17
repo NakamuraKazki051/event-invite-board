@@ -13,6 +13,7 @@ const ME = {
   iconUpdatedAt: null,
   bio: null,
   createdAt: "2026-10-30T00:00:00Z",
+  reminderMail: true,
 };
 
 type Handler = (url: string, init: RequestInit) => { status: number; body?: unknown };

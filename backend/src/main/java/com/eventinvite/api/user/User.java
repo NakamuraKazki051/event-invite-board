@@ -57,6 +57,10 @@ public class User {
     @Column(nullable = false)
     private long totpLastStep;
 
+    // 参加するイベントの前日に、お知らせのメールを受け取るか
+    @Column(nullable = false)
+    private boolean reminderMail = true;
+
     protected User() {
     }
 
@@ -174,6 +178,14 @@ public class User {
 
     public void setIconUpdatedAt(Instant iconUpdatedAt) {
         this.iconUpdatedAt = iconUpdatedAt;
+    }
+
+    public boolean isReminderMail() {
+        return reminderMail;
+    }
+
+    public void setReminderMail(boolean reminderMail) {
+        this.reminderMail = reminderMail;
     }
 
     public Instant getCreatedAt() {

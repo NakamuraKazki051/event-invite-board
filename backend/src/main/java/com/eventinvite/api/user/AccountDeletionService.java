@@ -1,9 +1,11 @@
 package com.eventinvite.api.user;
 
 import com.eventinvite.api.event.EventRepository;
+import com.eventinvite.api.event.ParticipationRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
 
 /**
@@ -16,20 +18,27 @@ public class AccountDeletionService {
     private final UserRepository users;
     private final UserIconRepository icons;
     private final EventRepository events;
+    private final ParticipationRepository participations;
 
-    public AccountDeletionService(UserRepository users, UserIconRepository icons, EventRepository events) {
+    public AccountDeletionService(UserRepository users, UserIconRepository icons, EventRepository events,
+                                  ParticipationRepository participations) {
         this.users = users;
         this.icons = icons;
         this.events = events;
+        this.participations = participations;
     }
 
-    /** 主催していたイベントの画像の名前を返す。DB から消え終わってから、呼んだ側が置き場所からも消す */
+    /** 消し終わって確定したあとに、呼んだ側がすること: 画像を置き場所から消す、空いた席に次の人を入れる */
+    public record Deleted(List<String> imageKeys, List<Long> freedEventIds) {
+    }
+
     @Transactional
-    public List<String> delete(String userId) {
+    public Deleted delete(String userId) {
         List<String> imageKeys = events.findImageKeysByHostId(userId);
+        List<Long> freed = participations.findUpcomingEventIds(userId, Instant.now());
         icons.deleteById(userId);
         users.deleteById(userId);
         users.flush();
-        return imageKeys;
+        return new Deleted(imageKeys, freed);
     }
 }

@@ -22,16 +22,20 @@ public class EventViews {
     private final EventRepository events;
     private final ParticipationRepository participations;
     private final BookmarkRepository bookmarks;
+    private final WaitlistRepository waitlist;
 
-    public EventViews(EventRepository events, ParticipationRepository participations, BookmarkRepository bookmarks) {
+    public EventViews(EventRepository events, ParticipationRepository participations, BookmarkRepository bookmarks,
+                      WaitlistRepository waitlist) {
         this.events = events;
         this.participations = participations;
         this.bookmarks = bookmarks;
+        this.waitlist = waitlist;
     }
 
     /** viewerId は見ている人。ログインしていなければ null */
     EventResponse response(Event event, String viewerId) {
-        return EventResponse.from(event, viewerId, states(List.of(event.getId()), viewerId).get(event.getId()));
+        return EventResponse.from(event, viewerId, states(List.of(event.getId()), viewerId).get(event.getId()),
+                waitlist.countByEvent(event.getId()), viewerId == null ? 0 : waitlist.findPosition(event.getId(), viewerId));
     }
 
     /** 条件に合うイベントを1ページ分。newestFirst なら開始の遅い順 */
@@ -64,7 +68,9 @@ public class EventViews {
                 .collect(Collectors.toMap(ParticipationRepository.EventCount::eventId, ParticipationRepository.EventCount::count));
         Set<Long> joined = viewerId == null ? Set.of() : participations.findJoinedEventIds(viewerId, ids);
         Set<Long> bookmarked = viewerId == null ? Set.of() : bookmarks.findBookmarkedEventIds(viewerId, ids);
+        Set<Long> waiting = viewerId == null ? Set.of() : waitlist.findWaitingEventIds(viewerId, ids);
         return ids.stream().collect(Collectors.toMap(id -> id,
-                id -> new ViewerState(counts.getOrDefault(id, 0L), joined.contains(id), bookmarked.contains(id))));
+                id -> new ViewerState(counts.getOrDefault(id, 0L), joined.contains(id), waiting.contains(id),
+                        bookmarked.contains(id))));
     }
 }

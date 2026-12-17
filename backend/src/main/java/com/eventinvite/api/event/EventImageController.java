@@ -93,8 +93,10 @@ public class EventImageController {
     @PublicApi
     @ApiErrors(404)
     @GetMapping("/event-images/{key}")
-    public ResponseEntity<byte[]> get(@PathVariable String key) throws IOException {
-        StoredImage image = events.findByImageKey(key).map(Event::getImage)
+    public ResponseEntity<byte[]> get(@PathVariable String key, HttpServletRequest httpRequest) throws IOException {
+        StoredImage image = events.findByImageKey(key)
+                .filter(event -> !event.isHidden() || event.isHostedBy(currentUser.optional(httpRequest)))
+                .map(Event::getImage)
                 .orElseThrow(() -> ApiException.notFound("画像が見つかりません"));
         byte[] data = storage.get(image.key());
         if (data == null) {

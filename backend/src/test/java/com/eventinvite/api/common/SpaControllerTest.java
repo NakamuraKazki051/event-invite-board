@@ -21,7 +21,7 @@ class SpaControllerTest {
     void screenUrlsReturnTheReactApp() throws Exception {
         for (String path : new String[]{"/login", "/register", "/verify-email", "/forgot-password",
                 "/reset-password", "/settings", "/events/new", "/events/1", "/events/1/edit", "/invite/abc", "/me/events",
-                "/me/events/hosting", "/me/events/bookmarks", "/calendar", "/notifications"}) {
+                "/me/events/hosting", "/me/events/bookmarks", "/calendar", "/notifications", "/admin/reports"}) {
             mockMvc.perform(get(path)).andExpect(forwardedUrl("/index.html"));
         }
     }

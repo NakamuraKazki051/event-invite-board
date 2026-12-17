@@ -1,8 +1,10 @@
 package com.eventinvite.api.notification;
 
 import com.eventinvite.api.auth.CurrentUser;
+import com.eventinvite.api.common.Admins;
 import com.eventinvite.api.common.ApiErrors;
 import com.eventinvite.api.common.OpenApiConfig;
+import com.eventinvite.api.report.ReportRepository;
 import com.eventinvite.api.user.UserDtos.PublicUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -33,10 +35,15 @@ public class NotificationController {
     static final int PAGE_SIZE = 30;
 
     private final NotificationRepository notifications;
+    private final ReportRepository reports;
+    private final Admins admins;
     private final CurrentUser currentUser;
 
-    public NotificationController(NotificationRepository notifications, CurrentUser currentUser) {
+    public NotificationController(NotificationRepository notifications, ReportRepository reports, Admins admins,
+                                  CurrentUser currentUser) {
         this.notifications = notifications;
+        this.reports = reports;
+        this.admins = admins;
         this.currentUser = currentUser;
     }
 
@@ -56,7 +63,9 @@ public class NotificationController {
                                    String nextCursor) {
     }
 
-    public record UnreadCount(long count) {
+    public record UnreadCount(long count,
+                              @Schema(types = {"integer", "null"}, description = "管理者にだけ、まだ対応していない通報の数。ほかの人には null")
+                              Long openReports) {
     }
 
     /** upTo は、画面に出した中で一番新しい通知の id */
@@ -81,7 +90,8 @@ public class NotificationController {
     @GetMapping("/unread-count")
     @Transactional(readOnly = true)
     public UnreadCount unreadCount(HttpServletRequest httpRequest) {
-        return new UnreadCount(notifications.countUnread(currentUser.require(httpRequest)));
+        String userId = currentUser.require(httpRequest);
+        return new UnreadCount(notifications.countUnread(userId), admins.isAdmin(userId) ? reports.countOpen() : null);
     }
 
     @Operation(operationId = "markNotificationsRead", summary = "upTo までの通知を読んだことにする")

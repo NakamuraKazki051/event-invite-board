@@ -12,7 +12,7 @@ export function EventTools({ event, inviteCode, onChange }: Props) {
   const { me } = useAuth();
   const { showError, showToast } = useFeedback();
   const [busy, setBusy] = useState(false);
-  const open = !event.cancelled && !isOver(event);
+  const open = !event.cancelled && !event.hidden && !isOver(event);
   // 終わったイベントからも外せるよう、付けてあるときは出し続ける
   const canBookmark = me !== null && !event.hosting && !event.inviteOnly && (open || event.bookmarked);
 

@@ -34,6 +34,26 @@ public interface ParticipationRepository extends JpaRepository<Participation, Lo
     @Query("select u from Participation p join p.user u where p.event.id = :eventId order by p.id")
     List<User> findParticipants(@Param("eventId") Long eventId, Limit limit);
 
+    /** まだ終わっていない、参加しているイベント */
+    @Query("select p.event.id from Participation p where p.user.id = :userId and p.event.endsAt > :now order by p.event.id")
+    List<Long> findUpcomingEventIds(@Param("userId") String userId, @Param("now") Instant now);
+
+    /** until までに始まるイベントで、まだお知らせメールを送っていない参加 */
+    @Query("""
+            select p from Participation p join fetch p.user join fetch p.event e
+            where p.remindedAt is null and e.startsAt > :now and e.startsAt <= :until
+              and e.cancelledAt is null and e.hiddenAt is null order by e.startsAt, p.id""")
+    List<Participation> findToRemind(@Param("now") Instant now, @Param("until") Instant until, Limit limit);
+
+    @Modifying
+    @Query("update Participation p set p.remindedAt = :now where p.id = :id and p.remindedAt is null")
+    int markReminded(@Param("id") Long id, @Param("now") Instant now);
+
+    /** 開始が先に延びたので、お知らせメールをもう一度送る */
+    @Modifying
+    @Query("update Participation p set p.remindedAt = null where p.event.id = :eventId")
+    int resetReminders(@Param("eventId") Long eventId);
+
     /** 主催者が相手をブロックしたとき、まだ終わっていないイベントから外す */
     @Modifying
     @Query("""

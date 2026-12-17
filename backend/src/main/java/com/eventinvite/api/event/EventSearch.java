@@ -28,6 +28,7 @@ record EventSearch(String q, Integer days, Boolean online, String prefecture, Ca
         return (event, query, cb) -> {
             List<Predicate> all = new ArrayList<>();
             all.add(cb.isFalse(event.get("inviteOnly")));
+            all.add(cb.isNull(event.get("hiddenAt")));
             all.add(cb.greaterThan(event.get("endsAt"), now));
             if (days != null) {
                 // 「7日以内」は、日本時間で7日後の日の終わりまで
@@ -72,6 +73,15 @@ record EventSearch(String q, Integer days, Boolean online, String prefecture, Ca
 
     static Specification<Event> joinedBy(String userId) {
         return linkedBy(Participation.class, userId);
+    }
+
+    static Specification<Event> waitedBy(String userId) {
+        return linkedBy(WaitlistEntry.class, userId);
+    }
+
+    /** 管理者が非表示にしたイベントを除く */
+    static Specification<Event> shown() {
+        return (event, query, cb) -> cb.isNull(event.get("hiddenAt"));
     }
 
     static Specification<Event> bookmarkedBy(String userId) {

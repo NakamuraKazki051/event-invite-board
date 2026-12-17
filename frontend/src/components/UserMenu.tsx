@@ -1,22 +1,26 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, errorMessage } from "../api";
 import type { PublicUser } from "../api-schema";
 import { useAuth } from "../auth";
 import { useFeedback } from "../feedback";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { ReportDialog, type ReportTarget } from "./ReportDialog";
 
 type Props = {
   user: PublicUser;
+  /** この人が書いたもの。通報するときに使う */
+  report: ReportTarget;
   /** ブロック・ミュートしたあと。表示中のものを読み直す */
   onRestricted: () => void;
 };
 
-/** ほかの人に付ける「…」メニュー。ミュートとブロック。自分と、ログインしていない人には出さない */
-export function UserMenu({ user, onRestricted }: Props) {
+/** ほかの人に付ける「…」メニュー。ミュート、ブロック、通報。自分と、ログインしていない人には出さない */
+export function UserMenu({ user, report, onRestricted }: Props) {
   const { me } = useAuth();
   const { showError, showToast } = useFeedback();
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [reporting, setReporting] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
   // 外を押すか Esc で閉じる
@@ -32,6 +36,7 @@ export function UserMenu({ user, onRestricted }: Props) {
     };
   }, [open]);
 
+  const closeReport = useCallback(() => setReporting(false), []);
   if (!me || me.id === user.id) return null;
 
   const restrict = async (kind: "BLOCK" | "MUTE") => {
@@ -71,8 +76,18 @@ export function UserMenu({ user, onRestricted }: Props) {
           >
             ブロックする
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              setReporting(true);
+            }}
+          >
+            通報する
+          </button>
         </div>
       )}
+      {reporting && <ReportDialog target={report} onClose={closeReport} />}
       {confirming && (
         <ConfirmDialog
           title={`${user.displayName}さんをブロックしますか？`}

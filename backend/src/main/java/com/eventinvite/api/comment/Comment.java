@@ -38,6 +38,8 @@ public class Comment {
     @Column(nullable = false)
     private Instant createdAt;
 
+    private Instant hiddenAt;
+
     protected Comment() {
     }
 
@@ -66,5 +68,14 @@ public class Comment {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    /** 管理者が非表示にしているか */
+    public boolean isHidden() {
+        return hiddenAt != null;
+    }
+
+    public void setHiddenAt(Instant hiddenAt) {
+        this.hiddenAt = hiddenAt;
     }
 }

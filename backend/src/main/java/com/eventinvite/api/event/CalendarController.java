@@ -80,7 +80,7 @@ public class CalendarController {
                 ? (event, query, cb) -> cb.disjunction()
                 : EventSearch.hostedBy(viewerId).or(EventSearch.joinedBy(viewerId));
         Specification<Event> open = (event, query, cb) -> cb.isFalse(event.get("inviteOnly"));
-        return views.first(inMonth.and(mine ? own : own.or(open.and(EventSearch.notHiddenFrom(viewerId)))),
+        return views.first(inMonth.and(EventSearch.shown()).and(mine ? own : own.or(open.and(EventSearch.notHiddenFrom(viewerId)))),
                 MONTH_MAX, viewerId);
     }
 

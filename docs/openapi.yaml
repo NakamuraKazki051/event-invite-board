@@ -17,17 +17,209 @@ tags:
   name: 認証
 - description: イベントの投稿・編集・中止・画像・一覧・招待リンク・カレンダー
   name: イベント
-- description: 参加表明・気になる・参加者・マイページ
+- description: 参加表明・キャンセル待ち・気になる・参加者・マイページ
   name: 参加
 - description: イベントのコメント
   name: コメント
 - description: 自分への通知
   name: 通知
+- description: 通報と、管理者の対応
+  name: 通報
 - description: アイコン・メールとパスワードの変更・アカウントの削除
   name: ユーザー
 - description: 表示名・自己紹介・アイコンの変更、2段階認証、ログイン中の端末、ブロックとミュート
   name: 自分の設定
 paths:
+  /api/admin/comments/{id}/hidden:
+    delete:
+      description: 管理者だけ
+      operationId: showComment
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "204":
+          description: No Content
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: ログインしていない(ログインの API では、メールアドレスかパスワードが違う)
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 見つからない
+      summary: コメントの非表示をやめる
+      tags:
+      - 通報
+    put:
+      description: 管理者だけ。誰にも見えなくなる。このコメントへの通報を対応済みにする
+      operationId: hideComment
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "204":
+          description: No Content
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: ログインしていない(ログインの API では、メールアドレスかパスワードが違う)
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 見つからない
+      summary: コメントを非表示にする
+      tags:
+      - 通報
+  /api/admin/events/{id}/hidden:
+    delete:
+      description: 管理者だけ
+      operationId: showEvent
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "204":
+          description: No Content
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: ログインしていない(ログインの API では、メールアドレスかパスワードが違う)
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 見つからない
+      summary: イベントの非表示をやめる
+      tags:
+      - 通報
+    put:
+      description: 管理者だけ。主催者と管理者以外には見えなくなる。主催者に通知し、このイベントへの通報を対応済みにする
+      operationId: hideEvent
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "204":
+          description: No Content
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: ログインしていない(ログインの API では、メールアドレスかパスワードが違う)
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 見つからない
+      summary: イベントを非表示にする
+      tags:
+      - 通報
+  /api/admin/reports:
+    get:
+      description: 管理者だけ。新しい順に30件ずつ
+      operationId: listReports
+      parameters:
+      - description: true なら対応済みのもの
+        in: query
+        name: handled
+        required: false
+        schema:
+          type: boolean
+          default: false
+      - description: 前のページの nextCursor
+        in: query
+        name: cursor
+        required: false
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportPage"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 入力が正しくない
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: ログインしていない(ログインの API では、メールアドレスかパスワードが違う)
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 見つからない
+      summary: 通報の一覧
+      tags:
+      - 通報
+  /api/admin/reports/{id}/handled:
+    post:
+      description: 管理者だけ。非表示にはしない
+      operationId: handleReport
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "204":
+          description: No Content
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: ログインしていない(ログインの API では、メールアドレスかパスワードが違う)
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 見つからない
+      summary: 通報を対応済みにする
+      tags:
+      - 通報
   /api/auth/forgot-password:
     post:
       description: 登録の有無が分からないよう、送らなかったとき・送れなかったときも 204 を返す(メールは応答を返したあとに送るので、応答の速さも変わらない)。リンクは1時間有効。1つのアドレスにつき1時間に3回まで
@@ -996,7 +1188,7 @@ paths:
       - 参加
   /api/events/{id}/participation:
     delete:
-      description: 参加していなければ何もしない。中止・終了したイベントは 409
+      description: 空いた席には、キャンセル待ちの先頭の人が入る。参加していなければ何もしない。中止・終了したイベントは 409
       operationId: leaveEvent
       parameters:
       - in: path
@@ -1080,6 +1272,80 @@ paths:
       summary: イベントに参加する
       tags:
       - 参加
+  /api/events/{id}/waitlist:
+    delete:
+      description: 待っていなければ何もしない
+      operationId: leaveWaitlist
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "204":
+          description: No Content
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: ログインしていない(ログインの API では、メールアドレスかパスワードが違う)
+      summary: キャンセル待ちをやめる
+      tags:
+      - 参加
+    post:
+      description: 満席のときだけ(空いていれば 409)。席が空くと、申し込んだ順に自動で参加になり、通知が届く。もう待っているか参加していれば、そのまま
+        200
+      operationId: joinWaitlist
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JoinRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventResponse"
+          description: OK
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: ログインしていない(ログインの API では、メールアドレスかパスワードが違う)
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: メールアドレスの確認が済んでいない
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 見つからない
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: メールアドレスが既に使われている
+      summary: キャンセル待ちをする
+      tags:
+      - 参加
   /api/invites/{code}:
     get:
       description: リンクが作り直されていれば 404
@@ -1112,7 +1378,7 @@ paths:
       description: 招待制と中止のイベントも含む。これからのものは開始の近い順、終わったものは新しい順に20件ずつ
       operationId: listMyEvents
       parameters:
-      - description: "JOINED: 参加する / HOSTING: 主催する / BOOKMARKED: 気になる"
+      - description: "JOINED: 参加する(キャンセル待ちも含む) / HOSTING: 主催する / BOOKMARKED: 気になる"
         in: query
         name: kind
         required: true
@@ -1328,7 +1594,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiError"
           description: ログインしていない(ログインの API では、メールアドレスかパスワードが違う)
-      summary: 表示名と自己紹介を変える
+      summary: 表示名・自己紹介・お知らせメールの設定を変える
       tags:
       - 自分の設定
   /api/me/restrictions:
@@ -1665,6 +1931,46 @@ paths:
       summary: 2段階認証の設定を始める
       tags:
       - 自分の設定
+  /api/reports:
+    post:
+      description: 相手には知らせない。同じものをもう通報していれば何もしない。1時間に20回まで
+      operationId: createReport
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReportRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 入力が正しくない
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: ログインしていない(ログインの API では、メールアドレスかパスワードが違う)
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 見つからない
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 回数が多すぎる。少し待ってからやり直す
+      summary: イベントかコメントを通報する
+      tags:
+      - 通報
   /api/users/me:
     delete:
       description: 今のパスワードが要る。アイコンと主催するイベントも消え、元に戻せない。すべての端末でログアウトになる。5分に5回まで
@@ -1987,6 +2293,9 @@ components:
         endsAt:
           type: string
           format: date-time
+        hidden:
+          type: boolean
+          description: 管理者が非表示にしているか。主催者と管理者だけが見られる
         host:
           $ref: "#/components/schemas/PublicUser"
         hosting:
@@ -2033,6 +2342,19 @@ components:
           format: date-time
         title:
           type: string
+        waiting:
+          type: boolean
+          description: 自分がキャンセル待ちをしているか
+        waitlistCount:
+          type: integer
+          format: int64
+          description: キャンセル待ちの人数
+        waitlistPosition:
+          type:
+          - integer
+          - "null"
+          format: int64
+          description: 自分のキャンセル待ちの順番(1から)。待っていなければ null
       required:
       - bookmarked
       - cancelled
@@ -2040,6 +2362,7 @@ components:
       - category
       - description
       - endsAt
+      - hidden
       - host
       - hosting
       - id
@@ -2054,6 +2377,9 @@ components:
       - prefecture
       - startsAt
       - title
+      - waiting
+      - waitlistCount
+      - waitlistPosition
     EventSummary:
       type: object
       properties:
@@ -2113,6 +2439,9 @@ components:
           format: date-time
         title:
           type: string
+        waiting:
+          type: boolean
+          description: 自分がキャンセル待ちをしているか
       required:
       - bookmarked
       - cancelled
@@ -2130,6 +2459,7 @@ components:
       - prefecture
       - startsAt
       - title
+      - waiting
     ForgotPasswordRequest:
       type: object
       properties:
@@ -2204,6 +2534,8 @@ components:
         kind:
           type: string
           enum:
+          - PROMOTED
+          - EVENT_HIDDEN
           - EVENT_CHANGED
           - EVENT_CANCELLED
           - JOINED
@@ -2228,6 +2560,9 @@ components:
           type: string
           maxLength: 50
           minLength: 0
+        reminderMail:
+          type: boolean
+          description: 参加するイベントの前日に、お知らせのメールを受け取るか
     PublicUser:
       type: object
       properties:
@@ -2279,6 +2614,103 @@ components:
       - displayName
       - email
       - password
+    ReportPage:
+      type: object
+      properties:
+        nextCursor:
+          type:
+          - string
+          - "null"
+          description: 続きを読むときに cursor に渡す値。無ければ null
+        reports:
+          type: array
+          description: 新しい順
+          items:
+            $ref: "#/components/schemas/ReportResponse"
+      required:
+      - nextCursor
+      - reports
+    ReportRequest:
+      type: object
+      properties:
+        commentId:
+          type: integer
+          format: int64
+          description: コメントを通報するときだけ入れる
+        detail:
+          type: string
+          maxLength: 500
+          minLength: 0
+        eventId:
+          type: integer
+          format: int64
+        inviteCode:
+          type: string
+          description: 招待リンクから見ているときのコード
+        reason:
+          type: string
+          enum:
+          - SPAM
+          - INAPPROPRIATE
+          - HARASSMENT
+          - OTHER
+      required:
+      - eventId
+      - reason
+    ReportResponse:
+      type: object
+      properties:
+        author:
+          $ref: "#/components/schemas/PublicUser"
+          description: 通報されたものを書いた人
+        body:
+          type: string
+          description: 通報されたコメントの文か、イベントの説明
+        commentId:
+          type:
+          - string
+          - "null"
+          description: イベントへの通報なら null
+        createdAt:
+          type: string
+          format: date-time
+        detail:
+          type:
+          - string
+          - "null"
+        eventId:
+          type: string
+        eventTitle:
+          type: string
+        handled:
+          type: boolean
+        hidden:
+          type: boolean
+          description: もう非表示にしてあるか
+        id:
+          type: string
+        reason:
+          type: string
+          enum:
+          - SPAM
+          - INAPPROPRIATE
+          - HARASSMENT
+          - OTHER
+        reporter:
+          $ref: "#/components/schemas/PublicUser"
+      required:
+      - author
+      - body
+      - commentId
+      - createdAt
+      - detail
+      - eventId
+      - eventTitle
+      - handled
+      - hidden
+      - id
+      - reason
+      - reporter
     ResendVerificationRequest:
       type: object
       properties:
@@ -2368,8 +2800,15 @@ components:
         count:
           type: integer
           format: int64
+        openReports:
+          type:
+          - integer
+          - "null"
+          format: int64
+          description: 管理者にだけ、まだ対応していない通報の数。ほかの人には null
       required:
       - count
+      - openReports
     UpdateRequest:
       type: object
       properties:
@@ -2412,6 +2851,9 @@ components:
           description: アイコンを変えた時刻。アイコンが無ければ null
         id:
           type: string
+        reminderMail:
+          type: boolean
+          description: 参加するイベントの前日に、お知らせのメールを受け取るか
       required:
       - bio
       - createdAt
@@ -2419,6 +2861,7 @@ components:
       - email
       - iconUpdatedAt
       - id
+      - reminderMail
     VerifyEmailRequest:
       type: object
       properties:

@@ -24,6 +24,8 @@ app:
     refresh-token-ttl: 7d
     cookie-secure: false
   public-url: http://localhost:5173
+  admin:
+    emails: admin@example.com
   # ほとんどのテストは登録してすぐログインする。確認の動きは EmailVerificationTest で確かめる
   email-verification:
     required: false

@@ -25,11 +25,16 @@ public class Notifier {
         this.restrictions = restrictions;
     }
 
-    /** 参加している人全員に */
+    /** 参加している人とキャンセル待ちの人の全員に */
     public void toParticipants(Event event, Kind kind) {
         Instant now = Instant.now();
-        notifications.saveAll(notifications.findParticipants(event.getId()).stream()
+        notifications.saveAll(notifications.findApplicants(event.getId()).stream()
                 .map(user -> new Notification(user, kind, event, null, now)).toList());
+    }
+
+    /** 1人に */
+    public void toUser(Event event, Kind kind, User user) {
+        notifications.save(new Notification(user, kind, event, null, Instant.now()));
     }
 
     /** 主催者に。自分がしたことと、ブロック・ミュートしている人のことは知らせない */

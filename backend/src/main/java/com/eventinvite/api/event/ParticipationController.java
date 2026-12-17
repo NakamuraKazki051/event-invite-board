@@ -51,15 +51,20 @@ public class ParticipationController {
     private final EventViews views;
     private final UserRepository users;
     private final Notifier notifier;
+    private final Waitlist waitlist;
+    private final WaitlistRepository waiting;
     private final CurrentUser currentUser;
 
     public ParticipationController(ParticipationRepository participations, EventAccess access, EventViews views,
-                                   UserRepository users, Notifier notifier, CurrentUser currentUser) {
+                                   UserRepository users, Notifier notifier, Waitlist waitlist, WaitlistRepository waiting,
+                                   CurrentUser currentUser) {
         this.participations = participations;
         this.access = access;
         this.views = views;
         this.users = users;
         this.notifier = notifier;
+        this.waitlist = waitlist;
+        this.waiting = waiting;
         this.currentUser = currentUser;
     }
 
@@ -79,27 +84,30 @@ public class ParticipationController {
             throw ApiException.conflict("自分が主催するイベントです");
         }
         access.requireNotBlocked(event, userId);
+        waitlist.fillLocked(event);
         if (!participations.isJoined(id, userId)) {
             if (event.getCapacity() != null && participations.countByEvent(id) >= event.getCapacity()) {
                 throw ApiException.conflict("満席になりました");
             }
             User user = users.findById(userId).orElseThrow();
             participations.saveAndFlush(new Participation(event, user, Instant.now()));
+            waiting.deleteByEventAndUser(id, userId);
             notifier.toHost(event, Notification.Kind.JOINED, user);
         }
         return views.response(event, userId);
     }
 
     @Operation(operationId = "leaveEvent", summary = "参加を取り消す",
-            description = "参加していなければ何もしない。中止・終了したイベントは 409")
+            description = "空いた席には、キャンセル待ちの先頭の人が入る。参加していなければ何もしない。中止・終了したイベントは 409")
     @ApiErrors({404, 409})
     @DeleteMapping("/events/{id}/participation")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
     public void leave(@PathVariable Long id, HttpServletRequest httpRequest) {
         String userId = currentUser.require(httpRequest);
-        access.lockForParticipation(id, userId, null);
+        Event event = access.lockForParticipation(id, userId, null);
         participations.deleteByEventAndUser(id, userId);
+        waitlist.fillLocked(event);
     }
 
     @Operation(operationId = "listParticipants", summary = "参加者の一覧", description = "主催者だけ。参加した順に1000人まで")
@@ -120,7 +128,7 @@ public class ParticipationController {
     @GetMapping("/me/events")
     @Transactional(readOnly = true)
     public EventPage myEvents(
-            @Parameter(description = "JOINED: 参加する / HOSTING: 主催する / BOOKMARKED: 気になる") @RequestParam MyEventKind kind,
+            @Parameter(description = "JOINED: 参加する(キャンセル待ちも含む) / HOSTING: 主催する / BOOKMARKED: 気になる") @RequestParam MyEventKind kind,
             @Parameter(description = "true なら終わったイベント") @RequestParam(defaultValue = "false") boolean past,
             @Parameter(description = "前のページの nextCursor") @RequestParam(required = false) String cursor,
             HttpServletRequest httpRequest) {
@@ -130,9 +138,10 @@ public class ParticipationController {
                 ? cb.lessThanOrEqualTo(event.get("endsAt"), now) : cb.greaterThan(event.get("endsAt"), now);
         return views.page(when.and(switch (kind) {
             case HOSTING -> EventSearch.hostedBy(userId);
-            case JOINED -> EventSearch.joinedBy(userId);
+            case JOINED -> EventSearch.joinedBy(userId).or(EventSearch.waitedBy(userId)).and(EventSearch.shown());
             // 後から招待制に変わったイベントは、招待リンクが無いと見られないので出さない
-            case BOOKMARKED -> EventSearch.bookmarkedBy(userId).and((event, query, cb) -> cb.isFalse(event.get("inviteOnly")));
+            case BOOKMARKED -> EventSearch.bookmarkedBy(userId).and((event, query, cb) -> cb.isFalse(event.get("inviteOnly")))
+                    .and(EventSearch.shown());
         }), cursor, past, userId);
     }
 }

@@ -43,9 +43,10 @@ import java.util.Set;
         tags = {
                 @Tag(name = OpenApiConfig.TAG_AUTH, description = "登録・ログイン・ログアウト"),
                 @Tag(name = OpenApiConfig.TAG_EVENT, description = "イベントの投稿・編集・中止・画像・一覧・招待リンク・カレンダー"),
-                @Tag(name = OpenApiConfig.TAG_PARTICIPATION, description = "参加表明・気になる・参加者・マイページ"),
+                @Tag(name = OpenApiConfig.TAG_PARTICIPATION, description = "参加表明・キャンセル待ち・気になる・参加者・マイページ"),
                 @Tag(name = OpenApiConfig.TAG_COMMENT, description = "イベントのコメント"),
                 @Tag(name = OpenApiConfig.TAG_NOTIFICATION, description = "自分への通知"),
+                @Tag(name = OpenApiConfig.TAG_REPORT, description = "通報と、管理者の対応"),
                 @Tag(name = OpenApiConfig.TAG_USER, description = "アイコン・メールとパスワードの変更・アカウントの削除"),
                 @Tag(name = OpenApiConfig.TAG_ME, description = "表示名・自己紹介・アイコンの変更、2段階認証、ログイン中の端末、ブロックとミュート")
         })
@@ -59,6 +60,7 @@ public class OpenApiConfig {
     public static final String TAG_PARTICIPATION = "参加";
     public static final String TAG_COMMENT = "コメント";
     public static final String TAG_NOTIFICATION = "通知";
+    public static final String TAG_REPORT = "通報";
     public static final String TAG_USER = "ユーザー";
     public static final String TAG_ME = "自分の設定";
 

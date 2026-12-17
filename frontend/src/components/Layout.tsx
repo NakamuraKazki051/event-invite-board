@@ -4,6 +4,10 @@ import { useAuth } from "../auth";
 import { useFeedback } from "../feedback";
 import { useUnreadCount } from "../unread";
 
+function Count({ value }: { value: number }) {
+  return value > 0 ? <span className="unread-count">{value > 99 ? "99+" : value}</span> : null;
+}
+
 /** すべての画面の共通部分: 上部に固定するヘッダーと、各画面。ログインしていない人にも見せる */
 export function Layout() {
   const { me, loading, logout } = useAuth();
@@ -24,8 +28,15 @@ export function Layout() {
                 <>
                   <NavLink to="/notifications">
                     通知
-                    {unread > 0 && <span className="unread-count">{unread > 99 ? "99+" : unread}</span>}
+                    <Count value={unread.count} />
                   </NavLink>
+                  {/* 管理者にだけ出す */}
+                  {unread.openReports !== null && (
+                    <NavLink to="/admin/reports">
+                      通報
+                      <Count value={unread.openReports} />
+                    </NavLink>
+                  )}
                   <NavLink to="/me/events">マイページ</NavLink>
                   <NavLink to="/settings">設定</NavLink>
                   <button type="button" onClick={() => logout().catch((e) => showError(errorMessage(e)))}>

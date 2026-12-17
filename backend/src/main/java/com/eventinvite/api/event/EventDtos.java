@@ -48,7 +48,7 @@ public class EventDtos {
     }
 
     /** イベントそのものには入っていない、数えたものと、見ている人との関係 */
-    record ViewerState(long participantCount, boolean joined, boolean bookmarked) {
+    record ViewerState(long participantCount, boolean joined, boolean waiting, boolean bookmarked) {
     }
 
     /** 一覧の1件 */
@@ -60,12 +60,13 @@ public class EventDtos {
                                boolean inviteOnly, boolean cancelled,
                                @Schema(description = "自分が主催しているか") boolean hosting,
                                @Schema(description = "自分が参加しているか") boolean joined,
+                               @Schema(description = "自分がキャンセル待ちをしているか") boolean waiting,
                                @Schema(description = "「気になる」に入れているか") boolean bookmarked,
                                @Schema(types = {"string", "null"}, description = "画像の URL。無ければ null") String imageUrl) {
         static EventSummary from(Event e, String viewerId, ViewerState state) {
             return new EventSummary(e.getId().toString(), e.getTitle(), e.getCategory(), e.getStartsAt(), e.getEndsAt(),
                     e.isOnline(), e.getPrefecture(), e.getPlace(), e.getCapacity(), state.participantCount(), e.isInviteOnly(),
-                    e.isCancelled(), e.isHostedBy(viewerId), state.joined(), state.bookmarked(), urlOf(e.getImage()));
+                    e.isCancelled(), e.isHostedBy(viewerId), state.joined(), state.waiting(), state.bookmarked(), urlOf(e.getImage()));
         }
     }
 
@@ -89,15 +90,22 @@ public class EventDtos {
                                 boolean cancelled,
                                 @Schema(description = "自分が主催しているか") boolean hosting,
                                 @Schema(description = "自分が参加しているか") boolean joined,
+                                @Schema(description = "自分がキャンセル待ちをしているか") boolean waiting,
                                 @Schema(description = "「気になる」に入れているか") boolean bookmarked,
+                                @Schema(description = "キャンセル待ちの人数") long waitlistCount,
+                                @Schema(types = {"integer", "null"}, description = "自分のキャンセル待ちの順番(1から)。待っていなければ null")
+                                Long waitlistPosition,
+                                @Schema(description = "管理者が非表示にしているか。主催者と管理者だけが見られる") boolean hidden,
                                 PublicUser host,
                                 @Schema(types = {"string", "null"}, description = "画像の URL。無ければ null") String imageUrl) {
-        static EventResponse from(Event e, String viewerId, ViewerState state) {
+        static EventResponse from(Event e, String viewerId, ViewerState state, long waitlistCount, long waitlistPosition) {
             boolean hosting = e.isHostedBy(viewerId);
             return new EventResponse(e.getId().toString(), e.getTitle(), e.getDescription(), e.getCategory(),
                     e.getStartsAt(), e.getEndsAt(), e.isOnline(), e.getPrefecture(), e.getPlace(),
                     hosting || state.joined() ? e.getOnlineUrl() : null, e.getCapacity(), state.participantCount(), e.isInviteOnly(),
-                    hosting && e.isInviteOnly() ? e.getInviteCode() : null, e.isCancelled(), hosting, state.joined(), state.bookmarked(),
+                    hosting && e.isInviteOnly() ? e.getInviteCode() : null, e.isCancelled(), hosting, state.joined(), state.waiting(),
+                    state.bookmarked(),
+                    waitlistCount, waitlistPosition == 0 ? null : waitlistPosition, e.isHidden(),
                     PublicUser.from(e.getHost()), urlOf(e.getImage()));
         }
     }

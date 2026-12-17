@@ -1,6 +1,8 @@
 package com.eventinvite.api.event;
 
+import com.eventinvite.api.common.Admins;
 import com.eventinvite.api.common.ApiException;
+import com.eventinvite.api.report.ReportRepository;
 import com.eventinvite.api.user.Restriction;
 import com.eventinvite.api.user.RestrictionRepository;
 import org.springframework.stereotype.Component;
@@ -14,12 +16,19 @@ public class EventAccess {
     private final EventRepository events;
     private final ParticipationRepository participations;
     private final RestrictionRepository restrictions;
+    private final WaitlistRepository waitlist;
+    private final ReportRepository reports;
+    private final Admins admins;
 
     public EventAccess(EventRepository events, ParticipationRepository participations,
-                       RestrictionRepository restrictions) {
+                       RestrictionRepository restrictions, WaitlistRepository waitlist, ReportRepository reports,
+                       Admins admins) {
         this.events = events;
         this.participations = participations;
         this.restrictions = restrictions;
+        this.waitlist = waitlist;
+        this.reports = reports;
+        this.admins = admins;
     }
 
     /** 無いイベントと見せられないイベントで、同じ応答にする(招待制のイベントがあることも知らせない) */
@@ -65,16 +74,35 @@ public class EventAccess {
         return event;
     }
 
+    /** 招待リンクで見る。リンクが作り直されていれば 404 */
+    public Event visibleByInvite(String inviteCode, String viewerId) {
+        Event event = events.findWithHostByInviteCode(inviteCode).orElseThrow(EventAccess::notFound);
+        requireVisible(event, viewerId, inviteCode);
+        return event;
+    }
+
     private void requireVisible(Event event, String viewerId, String inviteCode) {
-        boolean visible = !event.isInviteOnly() || event.isHostedBy(viewerId)
+        if (event.isHostedBy(viewerId)) {
+            return;
+        }
+        boolean visible = !event.isHidden() && (!event.isInviteOnly()
                 || event.getInviteCode().equals(inviteCode)
-                || viewerId != null && participations.isJoined(event.getId(), viewerId);
-        if (!visible) {
+                || viewerId != null && (participations.isJoined(event.getId(), viewerId)
+                        || waitlist.isWaiting(event.getId(), viewerId)));
+        if (!visible && !isReviewer(event, viewerId)) {
             throw notFound();
         }
     }
 
+    /** 管理者は、非表示にしたものと通報されたものだけを確かめられる(関係のない招待制のイベントは見られない) */
+    private boolean isReviewer(Event event, String viewerId) {
+        return admins.isAdmin(viewerId) && (event.isHidden() || reports.existsForEvent(event.getId()));
+    }
+
     private static void requireOpen(Event event) {
+        if (event.isHidden()) {
+            throw ApiException.conflict("このイベントは、運営が非表示にしています");
+        }
         if (event.isCancelled()) {
             throw ApiException.conflict("このイベントは中止になっています");
         }

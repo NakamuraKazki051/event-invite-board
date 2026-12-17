@@ -46,7 +46,7 @@ public class MeController {
         this.currentUser = currentUser;
     }
 
-    @Operation(operationId = "updateProfile", summary = "表示名と自己紹介を変える",
+    @Operation(operationId = "updateProfile", summary = "表示名・自己紹介・お知らせメールの設定を変える",
             description = "送った項目だけ変える。表示名は50字まで。自己紹介は200字まで(絵文字も1字と数える)で、空にすると消える")
     @ApiErrors(400)
     @PatchMapping("/profile")
@@ -67,6 +67,9 @@ public class MeController {
                 throw ApiException.badRequest("自己紹介は" + User.BIO_MAX + "文字以内で入力してください");
             }
             user.setBio(bio.isEmpty() ? null : bio);
+        }
+        if (request.reminderMail() != null) {
+            user.setReminderMail(request.reminderMail());
         }
         return UserResponse.from(user);
     }

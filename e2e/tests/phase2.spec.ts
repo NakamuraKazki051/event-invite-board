@@ -42,7 +42,7 @@ test("気になるに入れたイベントに参加し、カレンダーで見�
   await host.getByRole("button", { name: "中止する", exact: true }).click();
   await expect(host.getByText("このイベントは中止になりました。")).toBeVisible();
   await guest.goto("/notifications");
-  await expect(guest.getByText("参加するイベントが中止になりました")).toBeVisible();
+  await expect(guest.getByText("申し込んだイベントが中止になりました")).toBeVisible();
   const overflow = await guest.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
