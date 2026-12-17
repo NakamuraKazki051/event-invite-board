@@ -1,0 +1,4 @@
+# このファイルを terraform.tfvars という名前でコピーして使う（terraform.tfvars はGitに入らない）
+
+# 管理者（通報を見て対応する人）のメールアドレス。カンマ区切り
+# admin_emails = "you@example.com"

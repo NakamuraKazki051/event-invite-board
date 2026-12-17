@@ -41,6 +41,7 @@ API を変えたら、`backend` で `mvn test "-Dtest=OpenApiDocTest" "-Dopenapi
 | `backend/` | API（Spring Boot）。テーブルは `src/main/resources/db/migration` の SQL で作る |
 | `frontend/` | 画面（React） |
 | `e2e/` | 結合テスト（Playwright） |
+| `infra/terraform/` | AWS で動かすための Terraform とスクリプト（EC2 なし。使うときだけ作る）。[使い方](./infra/terraform/README.md) |
 | `docs/plan.md` | 計画書（機能、技術、進め方） |
 | `docs/openapi.yaml` | API 仕様書。コードから作る。起動中は http://localhost:8080/swagger-ui.html でも見られる |
 | `prototype/` | 画面の見本（HTML/CSS/JS、仮のデータ）。`index.html` をブラウザで開くだけで動く |
