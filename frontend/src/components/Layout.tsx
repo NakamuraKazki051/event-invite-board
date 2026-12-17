@@ -2,11 +2,13 @@ import { Link, NavLink, Outlet } from "react-router";
 import { errorMessage } from "../api";
 import { useAuth } from "../auth";
 import { useFeedback } from "../feedback";
+import { useUnreadCount } from "../unread";
 
 /** すべての画面の共通部分: 上部に固定するヘッダーと、各画面。ログインしていない人にも見せる */
 export function Layout() {
   const { me, loading, logout } = useAuth();
   const { showError } = useFeedback();
+  const unread = useUnreadCount(me?.id);
 
   return (
     <>
@@ -20,6 +22,10 @@ export function Layout() {
             <nav aria-label="メニュー">
               {me ? (
                 <>
+                  <NavLink to="/notifications">
+                    通知
+                    {unread > 0 && <span className="unread-count">{unread > 99 ? "99+" : unread}</span>}
+                  </NavLink>
                   <NavLink to="/me/events">マイページ</NavLink>
                   <NavLink to="/settings">設定</NavLink>
                   <button type="button" onClick={() => logout().catch((e) => showError(errorMessage(e)))}>

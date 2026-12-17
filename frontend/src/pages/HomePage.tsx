@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { useAuth } from "../auth";
 import { PagedEvents, usePagedEvents } from "../components/PagedEvents";
 import { CATEGORIES, PREFECTURES } from "../events";
@@ -65,7 +65,10 @@ export function HomePage() {
 
   return (
     <>
-      <h1>これからのイベント</h1>
+      <div className="title-row">
+        <h1>これからのイベント</h1>
+        <Link to="/calendar">カレンダーで見る</Link>
+      </div>
       <form className="filters" role="search" onSubmit={(e) => e.preventDefault()}>
         <label>
           キーワード

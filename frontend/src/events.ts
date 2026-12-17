@@ -85,3 +85,19 @@ export function groupByDay(events: EventSummary[]) {
   }
   return [...days].map(([day, items]) => ({ day, items }));
 }
+
+/** "2026-12" を by か月ずらす */
+export function shiftMonth(month: string, by: number): string {
+  const [year, number] = month.split("-").map(Number);
+  return new Date(Date.UTC(year, number - 1 + by, 1)).toISOString().slice(0, 7);
+}
+
+/** カレンダーに並べる日。blanks は、1日の前に空ける日曜からのます目の数 */
+export function monthDays(month: string) {
+  const [year, number] = month.split("-").map(Number);
+  const count = new Date(Date.UTC(year, number, 0)).getUTCDate();
+  return {
+    blanks: new Date(Date.UTC(year, number - 1, 1)).getUTCDay(),
+    days: Array.from({ length: count }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`),
+  };
+}

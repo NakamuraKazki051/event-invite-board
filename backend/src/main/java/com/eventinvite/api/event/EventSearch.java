@@ -22,7 +22,7 @@ record EventSearch(String q, Integer days, Boolean online, String prefecture, Ca
     static final int DAYS_MAX = 366;
     private static final int WORDS_MAX = 5;
     private static final char ESCAPE = '!';
-    private static final ZoneId JAPAN = ZoneId.of("Asia/Tokyo");
+    static final ZoneId JAPAN = ZoneId.of("Asia/Tokyo");
 
     Specification<Event> matching(Instant now) {
         return (event, query, cb) -> {
@@ -63,6 +63,28 @@ record EventSearch(String q, Integer days, Boolean online, String prefecture, Ca
             hidden.select(restriction.get("target").get("id"))
                     .where(cb.equal(restriction.get("owner").get("id"), viewerId));
             return cb.not(event.get("host").get("id").in(hidden));
+        };
+    }
+
+    static Specification<Event> hostedBy(String userId) {
+        return (event, query, cb) -> cb.equal(event.get("host").get("id"), userId);
+    }
+
+    static Specification<Event> joinedBy(String userId) {
+        return linkedBy(Participation.class, userId);
+    }
+
+    static Specification<Event> bookmarkedBy(String userId) {
+        return linkedBy(Bookmark.class, userId);
+    }
+
+    /** 参加・気になるのように、event と user を持つ表に行があるイベント */
+    private static Specification<Event> linkedBy(Class<?> link, String userId) {
+        return (event, query, cb) -> {
+            Subquery<Long> linked = query.subquery(Long.class);
+            Root<?> row = linked.from(link);
+            linked.select(row.get("event").get("id")).where(cb.equal(row.get("user").get("id"), userId));
+            return event.get("id").in(linked);
         };
     }
 

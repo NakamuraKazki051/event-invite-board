@@ -8,6 +8,7 @@ import { Comments } from "../components/Comments";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { EventStatus } from "../components/EventStatus";
 import { Participants, Participation } from "../components/Participation";
+import { EventTools } from "../components/EventTools";
 import { UserMenu } from "../components/UserMenu";
 import { CATEGORIES, isOver, japanDate, placeText, timeRange } from "../events";
 import { useFeedback } from "../feedback";
@@ -87,6 +88,7 @@ function EventDetail({ path, inviteCode, viewer }: DetailProps) {
           </dl>
           <EventActions event={event} inviteCode={inviteCode} onChange={setEvent} reload={status.retry} />
         </div>
+        <EventTools event={event} inviteCode={inviteCode} onChange={setEvent} />
         {event.inviteOnly ? (
           event.inviteCode && <InviteLink event={event} code={event.inviteCode} onChange={setEvent} />
         ) : (
@@ -140,7 +142,7 @@ function EventActions({ event, inviteCode, onChange, reload }: ActionProps) {
       {confirming && (
         <ConfirmDialog
           title="イベントを中止しますか？"
-          message="イベントのページには「中止」と表示されます。元には戻せません。"
+          message="イベントのページには「中止」と表示され、参加する人に通知が届きます。元には戻せません。"
           confirmLabel="中止する"
           onConfirm={cancel}
           onCancel={() => setConfirming(false)}

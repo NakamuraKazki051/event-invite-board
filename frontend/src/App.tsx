@@ -1,12 +1,14 @@
 import { Route, Routes } from "react-router";
 import { RequireAuth } from "./auth";
 import { Layout } from "./components/Layout";
+import { CalendarPage } from "./pages/CalendarPage";
 import { EditEventPage, NewEventPage } from "./pages/EventFormPage";
 import { EventPage } from "./pages/EventPage";
 import { HomePage } from "./pages/HomePage";
 import { LoginPage } from "./pages/LoginPage";
 import { MyEventsPage } from "./pages/MyEventsPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
+import { NotificationsPage } from "./pages/NotificationsPage";
 import { ForgotPasswordPage, ResetPasswordPage } from "./pages/PasswordResetPages";
 import { SettingsPage } from "./pages/SettingsPage";
 import { VerifyEmailPage } from "./pages/VerifyEmailPage";
@@ -25,6 +27,7 @@ export function App() {
         <Route path="verify-email" element={<VerifyEmailPage />} />
         <Route path="forgot-password" element={<ForgotPasswordPage />} />
         <Route path="reset-password" element={<ResetPasswordPage />} />
+        <Route path="calendar" element={<CalendarPage />} />
         <Route path="events/:id" element={<EventPage />} />
         <Route path="invite/:code" element={<EventPage />} />
         <Route
@@ -47,7 +50,7 @@ export function App() {
           path="me/events"
           element={
             <RequireAuth>
-              <MyEventsPage key="joined" hosting={false} />
+              <MyEventsPage key="joined" kind="JOINED" />
             </RequireAuth>
           }
         />
@@ -55,7 +58,23 @@ export function App() {
           path="me/events/hosting"
           element={
             <RequireAuth>
-              <MyEventsPage key="hosting" hosting />
+              <MyEventsPage key="hosting" kind="HOSTING" />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="me/events/bookmarks"
+          element={
+            <RequireAuth>
+              <MyEventsPage key="bookmarks" kind="BOOKMARKED" />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="notifications"
+          element={
+            <RequireAuth>
+              <NotificationsPage />
             </RequireAuth>
           }
         />

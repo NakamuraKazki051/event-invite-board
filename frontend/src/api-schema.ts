@@ -74,6 +74,8 @@ export interface EventRequest {
 }
 
 export interface EventResponse {
+  /** 「気になる」に入れているか */
+  bookmarked: boolean;
   cancelled: boolean;
   /** 定員。決めていなければ null */
   capacity: number | null;
@@ -103,6 +105,8 @@ export interface EventResponse {
 }
 
 export interface EventSummary {
+  /** 「気になる」に入れているか */
+  bookmarked: boolean;
   cancelled: boolean;
   /** 定員。決めていなければ null */
   capacity: number | null;
@@ -137,6 +141,28 @@ export interface LoginRequest {
   code?: string;
   email: string;
   password: string;
+}
+
+export interface MarkReadRequest {
+  upTo?: number;
+}
+
+export interface NotificationPage {
+  /** 続きを読むときに cursor に渡す値。無ければ null */
+  nextCursor: string | null;
+  /** 新しい順 */
+  notifications: NotificationResponse[];
+}
+
+export interface NotificationResponse {
+  /** 参加・コメントをした人の表示名。ほかの通知では null */
+  actorName: string | null;
+  createdAt: string;
+  eventId: string;
+  eventTitle: string;
+  id: string;
+  kind: "EVENT_CHANGED" | "EVENT_CANCELLED" | "JOINED" | "COMMENTED";
+  read: boolean;
 }
 
 export interface ProfileUpdateRequest {
@@ -197,6 +223,10 @@ export interface Status {
   enabled: boolean;
   /** まだ使っていないリカバリーコードの数(無効なら0) */
   recoveryCodesLeft: number;
+}
+
+export interface UnreadCount {
+  count: number;
 }
 
 export interface UpdateRequest {

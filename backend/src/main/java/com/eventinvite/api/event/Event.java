@@ -18,6 +18,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
+import java.util.Objects;
 
 @Entity
 @Table(name = "events")
@@ -100,6 +101,13 @@ public class Event {
 
     public void change(Details details) {
         apply(details);
+    }
+
+    /** 参加する人に知らせるべき変更か。日時か場所が変わるとき(説明などの直しでは知らせない) */
+    public boolean movesTo(Details details) {
+        return !startsAt.equals(details.startsAt()) || !endsAt.equals(details.endsAt()) || online != details.online()
+                || !Objects.equals(prefecture, details.prefecture()) || !Objects.equals(place, details.place())
+                || !Objects.equals(onlineUrl, details.onlineUrl());
     }
 
     private void apply(Details details) {

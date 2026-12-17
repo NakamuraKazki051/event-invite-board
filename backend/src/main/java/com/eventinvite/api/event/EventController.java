@@ -9,6 +9,8 @@ import com.eventinvite.api.common.RateLimiter;
 import com.eventinvite.api.event.EventDtos.EventPage;
 import com.eventinvite.api.event.EventDtos.EventRequest;
 import com.eventinvite.api.event.EventDtos.EventResponse;
+import com.eventinvite.api.notification.Notification;
+import com.eventinvite.api.notification.Notifier;
 import com.eventinvite.api.user.UserRepository;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -45,17 +47,19 @@ public class EventController {
     private final EventViews views;
     private final ParticipationRepository participations;
     private final UserRepository users;
+    private final Notifier notifier;
     private final CurrentUser currentUser;
     private final RateLimiter rateLimiter;
 
     public EventController(EventRepository events, EventAccess access, EventViews views,
-                           ParticipationRepository participations, UserRepository users, CurrentUser currentUser,
+                           ParticipationRepository participations, UserRepository users, Notifier notifier, CurrentUser currentUser,
                            RateLimiter rateLimiter) {
         this.events = events;
         this.access = access;
         this.views = views;
         this.participations = participations;
         this.users = users;
+        this.notifier = notifier;
         this.currentUser = currentUser;
         this.rateLimiter = rateLimiter;
     }
@@ -138,6 +142,9 @@ public class EventController {
         if (details.capacity() != null && details.capacity() < joined) {
             throw ApiException.badRequest("すでに" + joined + "人が参加しています。定員は" + joined + "人以上にしてください");
         }
+        if (event.movesTo(details)) {
+            notifier.toParticipants(event, Notification.Kind.EVENT_CHANGED);
+        }
         event.change(details);
         return views.response(event, userId);
     }
@@ -151,6 +158,7 @@ public class EventController {
         String userId = currentUser.require(httpRequest);
         Event event = access.lockForChange(id, userId);
         event.cancel(Instant.now());
+        notifier.toParticipants(event, Notification.Kind.EVENT_CANCELLED);
         return views.response(event, userId);
     }
 
