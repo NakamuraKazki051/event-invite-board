@@ -42,6 +42,7 @@ import java.util.Set;
         security = @SecurityRequirement(name = OpenApiConfig.AUTH_COOKIE),
         tags = {
                 @Tag(name = OpenApiConfig.TAG_AUTH, description = "登録・ログイン・ログアウト"),
+                @Tag(name = OpenApiConfig.TAG_EVENT, description = "イベントの投稿・編集・中止・画像・一覧・招待リンク"),
                 @Tag(name = OpenApiConfig.TAG_USER, description = "アイコン・メールとパスワードの変更・アカウントの削除"),
                 @Tag(name = OpenApiConfig.TAG_ME, description = "表示名・自己紹介・アイコンの変更、2段階認証、ログイン中の端末")
         })
@@ -51,6 +52,7 @@ public class OpenApiConfig {
 
     static final String AUTH_COOKIE = "jwtCookie";
     public static final String TAG_AUTH = "認証";
+    public static final String TAG_EVENT = "イベント";
     public static final String TAG_USER = "ユーザー";
     public static final String TAG_ME = "自分の設定";
 

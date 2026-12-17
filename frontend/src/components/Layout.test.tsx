@@ -10,7 +10,11 @@ const ME = { id: "u1", email: "a@example.com", displayName: "アリス", iconUpd
 function renderApp(path: string, me: typeof ME | null) {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => new Response(JSON.stringify(me ?? { message: "ログインしていません" }), { status: me ? 200 : 401 })),
+    vi.fn(async (path: string) =>
+      path.startsWith("/api/events")
+        ? new Response(JSON.stringify({ events: [], nextCursor: null, total: 0 }))
+        : new Response(JSON.stringify(me ?? { message: "ログインしていません" }), { status: me ? 200 : 401 }),
+    ),
   );
   render(
     <MemoryRouter initialEntries={[path]}>
@@ -29,7 +33,7 @@ describe("画面の共通部分", () => {
   it("ログインしていない人も、トップを開ける", async () => {
     renderApp("/", null);
     expect(await screen.findByRole("link", { name: "新規登録" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "これから開催のイベント" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "これからのイベント" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "ログアウト" })).toBeNull();
   });
 
@@ -37,6 +41,7 @@ describe("画面の共通部分", () => {
     renderApp("/", ME);
     expect(await screen.findByRole("button", { name: "ログアウト" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "設定" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "投稿する" })).toBeTruthy();
   });
 
   it("知らない URL は「見つかりません」を出す", async () => {

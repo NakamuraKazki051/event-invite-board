@@ -25,6 +25,75 @@ export interface DisableRequest {
   password: string;
 }
 
+export interface EventPage {
+  events: EventSummary[];
+  /** 次のページを読むときに cursor に渡す値。続きが無ければ null */
+  nextCursor: string | null;
+  /** 条件に合うイベントの全部の数 */
+  total: number;
+}
+
+export interface EventRequest {
+  /** 定員。決めないなら省く */
+  capacity?: number;
+  category: "MUSIC" | "SPORTS" | "STUDY" | "LOCAL" | "OTHER";
+  description: string;
+  endsAt: string;
+  /** true なら、招待リンクを開いた人だけに見せる */
+  inviteOnly: boolean;
+  /** true ならオンライン(onlineUrl が要る)、false なら会場(prefecture と place が要る) */
+  online: boolean;
+  onlineUrl?: string;
+  place?: string;
+  prefecture?: string;
+  startsAt: string;
+  title: string;
+}
+
+export interface EventResponse {
+  cancelled: boolean;
+  /** 定員。決めていなければ null */
+  capacity: number | null;
+  category: "MUSIC" | "SPORTS" | "STUDY" | "LOCAL" | "OTHER";
+  description: string;
+  endsAt: string;
+  host: PublicUser;
+  /** 自分が主催しているか */
+  hosting: boolean;
+  id: string;
+  /** 画像の URL。無ければ null */
+  imageUrl: string | null;
+  /** 招待リンク(/invite/コード)のコード。主催者以外には null */
+  inviteCode: string | null;
+  inviteOnly: boolean;
+  online: boolean;
+  /** オンラインの参加URL。見てよい人以外には null */
+  onlineUrl: string | null;
+  place: string | null;
+  prefecture: string | null;
+  startsAt: string;
+  title: string;
+}
+
+export interface EventSummary {
+  cancelled: boolean;
+  /** 定員。決めていなければ null */
+  capacity: number | null;
+  category: "MUSIC" | "SPORTS" | "STUDY" | "LOCAL" | "OTHER";
+  endsAt: string;
+  /** 自分が主催しているか */
+  hosting: boolean;
+  id: string;
+  /** 画像の URL。無ければ null */
+  imageUrl: string | null;
+  inviteOnly: boolean;
+  online: boolean;
+  place: string | null;
+  prefecture: string | null;
+  startsAt: string;
+  title: string;
+}
+
 export interface ForgotPasswordRequest {
   email: string;
 }
@@ -39,6 +108,13 @@ export interface ProfileUpdateRequest {
   /** 自己紹介。200字まで(絵文字も1字と数える)。空にすると消える */
   bio?: string;
   displayName?: string;
+}
+
+export interface PublicUser {
+  bio: string | null;
+  displayName: string;
+  iconUpdatedAt: string | null;
+  id: string;
 }
 
 export interface RecoveryCodes {

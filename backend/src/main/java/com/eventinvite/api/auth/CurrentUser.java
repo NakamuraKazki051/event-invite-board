@@ -79,6 +79,15 @@ public class CurrentUser {
         return verified.userId();
     }
 
+    /** ログインしていなくても使える API 用。ログインしていなければ(切れていても) null */
+    public String optional(HttpServletRequest request) {
+        try {
+            return require(request);
+        } catch (ApiException e) {
+            return null;
+        }
+    }
+
     /** この端末のログインの ID(JWT の sid)。ログイン中の端末の一覧で「この端末」に印を付ける */
     public String requireSessionId(HttpServletRequest request) {
         require(request);
