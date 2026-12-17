@@ -1,0 +1,972 @@
+openapi: 3.1.0
+info:
+  description: |
+    イベント招待掲示板(学習用)の API。
+
+    - **ログイン：** `POST /api/auth/login` が返す Cookie(`EVENT_TOKEN`、中身は JWT)で判定する
+    - **エラー：** 本文は共通の `ApiError`。`message` は画面にそのまま出せる日本語
+    - **他のサイトからの呼び出し：** 許可していないオリジンからの POST などは 403
+  title: イベント招待掲示板 API
+  version: 0.1.0
+servers:
+- url: /
+security:
+- jwtCookie: []
+tags:
+- description: 登録・ログイン・ログアウト
+  name: 認証
+- description: アイコン・メールとパスワードの変更・アカウントの削除
+  name: ユーザー
+- description: 表示名・自己紹介・アイコンの変更、2段階認証、ログイン中の端末
+  name: 自分の設定
+paths:
+  /api/auth/forgot-password:
+    post:
+      description: 登録の有無が分からないよう、送らなかったとき・送れなかったときも 204 を返す(メールは応答を返したあとに送るので、応答の速さも変わらない)。リンクは1時間有効。1つのアドレスにつき1時間に3回まで
+      operationId: forgotPassword
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ForgotPasswordRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 入力が正しくない
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 回数が多すぎる。少し待ってからやり直す
+      security: []
+      summary: パスワード再設定のメールを送る
+      tags:
+      - 認証
+  /api/auth/login:
+    post:
+      description: 成功すると Cookie が2つ付く。EVENT_TOKEN(アクセストークン、JWT、15分)と EVENT_REFRESH(リフレッシュトークン、7日)。1つのメールアドレスにつき5分に10回まで。2段階認証が有効な人は
+        code も要る(無ければ 401 で code が TWO_FACTOR_REQUIRED)
+      operationId: login
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 入力が正しくない
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: ログインしていない(ログインの API では、メールアドレスかパスワードが違う)
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: メールアドレスの確認が済んでいない
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 回数が多すぎる。少し待ってからやり直す
+      security: []
+      summary: ログイン
+      tags:
+      - 認証
+  /api/auth/logout:
+    post:
+      description: この端末のログインを終え、ブラウザの Cookie を消す。同じアクセストークンは期限前でも使えなくなり、リフレッシュトークンも消す。ほかの端末のログインはそのまま。ログインしていなくても
+        204 を返す
+      operationId: logout
+      responses:
+        "204":
+          description: No Content
+      security: []
+      summary: ログアウト
+      tags:
+      - 認証
+  /api/auth/me:
+    get:
+      operationId: getCurrentUser
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+          description: OK
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: ログインしていない(ログインの API では、メールアドレスかパスワードが違う)
+      summary: ログイン中の自分の情報
+      tags:
+      - 認証
+  /api/auth/refresh:
+    post:
+      description: Cookie EVENT_REFRESH(リフレッシュトークン、7日)を新しいものと取り替え、EVENT_TOKEN(アクセストークン、15分)も作り直す。取り替えたあとの古いリフレッシュトークンは使えない。30秒以上たってからもう一度使われたら、盗まれたとみなしてそのログインごと終える。30秒以内(ほかのタブが同時に作り直した)なら、何も変えずに
+        204 を返す
+      operationId: refreshToken
+      responses:
+        "204":
+          description: No Content
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: ログインしていない(ログインの API では、メールアドレスかパスワードが違う)
+      security: []
+      summary: アクセストークンを作り直す
+      tags:
+      - 認証
+  /api/auth/register:
+    post:
+      description: 登録だけではログインしない。確認メールのリンクを開いたあと、ログインの API を呼ぶ。1つの IP から1時間に5回まで(入力の誤りは数えない)
+      operationId: register
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+          description: Created
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 入力が正しくない
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: メールアドレスが既に使われている
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 回数が多すぎる。少し待ってからやり直す
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 確認メールを送れなかった。少し待ってからやり直す
+      security: []
+      summary: ユーザー登録
+      tags:
+      - 認証
+  /api/auth/resend-verification:
+    post:
+      description: 登録の有無が分からないよう、送らなかったときも 204 を返す。1つのアドレスにつき1時間に3回まで
+      operationId: resendVerification
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResendVerificationRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 入力が正しくない
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 回数が多すぎる。少し待ってからやり直す
+      security: []
+      summary: 確認メールの再送
+      tags:
+      - 認証
+  /api/auth/reset-password:
+    post:
+      description: 再設定のメールのリンクに入っているトークンと、新しいパスワードを送る。トークンは1回だけ使える。すべての端末でログアウトになるので、新しいパスワードでログインし直す
+      operationId: resetPassword
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResetPasswordRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 入力が正しくない
+      security: []
+      summary: 新しいパスワードを決める
+      tags:
+      - 認証
+  /api/auth/verify-email:
+    post:
+      description: 確認メールのリンクに入っているトークンを送る。トークンは1回だけ使える
+      operationId: verifyEmail
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyEmailRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 入力が正しくない
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: メールアドレスが既に使われている
+      security: []
+      summary: メールアドレスの確認
+      tags:
+      - 認証
+  /api/me/icon:
+    delete:
+      description: 表示名の頭文字の丸に戻る
+      operationId: deleteIcon
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+          description: OK
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: ログインしていない(ログインの API では、メールアドレスかパスワードが違う)
+      summary: アイコンを外す
+      tags:
+      - 自分の設定
+    put:
+      description: JPEG か PNG、1MBまで
+      operationId: putIcon
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                icon:
+                  type: string
+                  format: binary
+              required:
+              - icon
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 入力が正しくない
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: ログインしていない(ログインの API では、メールアドレスかパスワードが違う)
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: ファイルが大きすぎる
+      summary: アイコンを変える
+      tags:
+      - 自分の設定
+  /api/me/profile:
+    patch:
+      description: 送った項目だけ変える。表示名は50字まで。自己紹介は200字まで(絵文字も1字と数える)で、空にすると消える
+      operationId: updateProfile
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileUpdateRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 入力が正しくない
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: ログインしていない(ログインの API では、メールアドレスかパスワードが違う)
+      summary: 表示名と自己紹介を変える
+      tags:
+      - 自分の設定
+  /api/me/sessions:
+    delete:
+      description: この端末だけログインしたままにする
+      operationId: revokeOtherSessions
+      responses:
+        "204":
+          description: No Content
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: ログインしていない(ログインの API では、メールアドレスかパスワードが違う)
+      summary: ほかの端末をすべてログアウトさせる
+      tags:
+      - 自分の設定
+    get:
+      description: 今もログインしている端末を、最後に使った新しい順に返す。パスワードを変える前のログインと、7日使っていないものは出さない
+      operationId: listSessions
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SessionResponse"
+          description: OK
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: ログインしていない(ログインの API では、メールアドレスかパスワードが違う)
+      summary: ログイン中の端末
+      tags:
+      - 自分の設定
+  /api/me/sessions/{id}:
+    delete:
+      description: その端末のアクセストークンもリフレッシュトークンもすぐ使えなくなる。この端末を選んだら、ふつうのログアウトと同じ(Cookie
+        も消す)
+      operationId: revokeSession
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "204":
+          description: No Content
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: ログインしていない(ログインの API では、メールアドレスかパスワードが違う)
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 見つからない
+      summary: 選んだ端末をログアウトさせる
+      tags:
+      - 自分の設定
+  /api/me/two-factor:
+    delete:
+      description: パスワードと、認証アプリのコード(かまだ使っていないリカバリーコード)が要る。リカバリーコードも消す。1人5分に10回まで
+      operationId: disableTwoFactor
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DisableRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 入力が正しくない
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: ログインしていない(ログインの API では、メールアドレスかパスワードが違う)
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: メールアドレスが既に使われている
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 回数が多すぎる。少し待ってからやり直す
+      summary: 2段階認証を外す
+      tags:
+      - 自分の設定
+    get:
+      operationId: getTwoFactor
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Status"
+          description: OK
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: ログインしていない(ログインの API では、メールアドレスかパスワードが違う)
+      summary: 2段階認証の状態
+      tags:
+      - 自分の設定
+  /api/me/two-factor/enable:
+    post:
+      description: 設定を始めたあと、認証アプリに出た6桁のコードを送る。合えば有効にし、リカバリーコード10個を返す(今だけ見られる)。1人5分に10回まで
+      operationId: enableTwoFactor
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CodeRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecoveryCodes"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 入力が正しくない
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: ログインしていない(ログインの API では、メールアドレスかパスワードが違う)
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: メールアドレスが既に使われている
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 回数が多すぎる。少し待ってからやり直す
+      summary: 2段階認証を有効にする
+      tags:
+      - 自分の設定
+  /api/me/two-factor/recovery-codes:
+    post:
+      description: 認証アプリのコード(かまだ使っていないリカバリーコード)が要る。前のリカバリーコードは使えなくなる。1人5分に10回まで
+      operationId: regenerateRecoveryCodes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CodeRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecoveryCodes"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 入力が正しくない
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: ログインしていない(ログインの API では、メールアドレスかパスワードが違う)
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: メールアドレスが既に使われている
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 回数が多すぎる。少し待ってからやり直す
+      summary: リカバリーコードを作り直す
+      tags:
+      - 自分の設定
+  /api/me/two-factor/setup:
+    post:
+      description: 新しい秘密の鍵を作って返す。まだ有効にはならない(有効にする API にコードを送ったとき有効になる)。もう有効なら 409
+      operationId: setupTwoFactor
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Setup"
+          description: OK
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: ログインしていない(ログインの API では、メールアドレスかパスワードが違う)
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: メールアドレスが既に使われている
+      summary: 2段階認証の設定を始める
+      tags:
+      - 自分の設定
+  /api/users/me:
+    delete:
+      description: 今のパスワードが要る。アイコンも消え、元に戻せない。すべての端末でログアウトになる。5分に5回まで
+      operationId: deleteAccount
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeleteAccountRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 入力が正しくない
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: ログインしていない(ログインの API では、メールアドレスかパスワードが違う)
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 回数が多すぎる。少し待ってからやり直す
+      summary: アカウントを削除する
+      tags:
+      - ユーザー
+    put:
+      description: 現在のパスワードが要る。パスワードを変えると、他の端末はログアウトされる(次の操作で 401)。メールアドレスは、新しいアドレスに届く確認メールのリンクを開くまで変わらない(1時間に3回まで)
+      operationId: updateAccount
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 入力が正しくない
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: ログインしていない(ログインの API では、メールアドレスかパスワードが違う)
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: メールアドレスが既に使われている
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 回数が多すぎる。少し待ってからやり直す
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 確認メールを送れなかった。少し待ってからやり直す
+      summary: メールアドレスとパスワードを変える
+      tags:
+      - ユーザー
+  /api/users/{id}/icon:
+    get:
+      description: 公開イベントの主催者のアイコンを、ログインしていない人にも見せるので、ログインは要らない
+      operationId: getIcon
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+          description: 画像
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 見つからない
+      security: []
+      summary: アイコン画像
+      tags:
+      - ユーザー
+components:
+  schemas:
+    ApiError:
+      properties:
+        code:
+          type: string
+          description: 画面が出し分けに使う目印。ログインで認証アプリのコードが要るときの TWO_FACTOR_REQUIRED だけ。ほかは付かない
+        message:
+          type: string
+          description: 画面にそのまま出せる日本語の説明
+        status:
+          type: integer
+          format: int32
+          description: HTTP ステータス
+        timestamp:
+          type: string
+          format: date-time
+      required:
+      - message
+      - status
+      - timestamp
+    CodeRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 20
+          minLength: 0
+      required:
+      - code
+    DeleteAccountRequest:
+      type: object
+      properties:
+        password:
+          type: string
+          maxLength: 72
+          minLength: 0
+      required:
+      - password
+    DisableRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 20
+          minLength: 0
+        password:
+          type: string
+          maxLength: 72
+          minLength: 0
+      required:
+      - code
+      - password
+    ForgotPasswordRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          maxLength: 255
+          minLength: 0
+      required:
+      - email
+    LoginRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 20
+          minLength: 0
+        email:
+          type: string
+          maxLength: 255
+          minLength: 0
+        password:
+          type: string
+          maxLength: 72
+          minLength: 0
+      required:
+      - email
+      - password
+    ProfileUpdateRequest:
+      type: object
+      properties:
+        bio:
+          type: string
+          description: 自己紹介。200字まで(絵文字も1字と数える)。空にすると消える
+        displayName:
+          type: string
+          maxLength: 50
+          minLength: 0
+    RecoveryCodes:
+      type: object
+      properties:
+        recoveryCodes:
+          type: array
+          description: リカバリーコード。今だけ見られる(サーバーにはハッシュしか残らない)
+          items:
+            type: string
+      required:
+      - recoveryCodes
+    RegisterRequest:
+      type: object
+      properties:
+        displayName:
+          type: string
+          maxLength: 50
+          minLength: 0
+        email:
+          type: string
+          format: email
+          maxLength: 255
+          minLength: 0
+        password:
+          type: string
+          maxLength: 72
+          minLength: 8
+      required:
+      - displayName
+      - email
+      - password
+    ResendVerificationRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          maxLength: 255
+          minLength: 0
+      required:
+      - email
+    ResetPasswordRequest:
+      type: object
+      properties:
+        newPassword:
+          type: string
+          maxLength: 72
+          minLength: 8
+        token:
+          type: string
+          maxLength: 100
+          minLength: 0
+      required:
+      - newPassword
+      - token
+    SessionResponse:
+      type: object
+      properties:
+        createdAt:
+          type: string
+          format: date-time
+        current:
+          type: boolean
+        device:
+          type: string
+        id:
+          type: string
+        lastUsedAt:
+          type: string
+          format: date-time
+      required:
+      - createdAt
+      - current
+      - device
+      - id
+      - lastUsedAt
+    Setup:
+      type: object
+      properties:
+        secret:
+          type: string
+          description: 秘密の鍵(Base32)。QR コードを読めないときに認証アプリへ手で入れる
+        uri:
+          type: string
+          description: 認証アプリに読ませる otpauth:// の URI。画面が QR コードにする
+      required:
+      - secret
+      - uri
+    Status:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          description: 有効か
+        recoveryCodesLeft:
+          type: integer
+          format: int64
+          description: まだ使っていないリカバリーコードの数(無効なら0)
+      required:
+      - enabled
+      - recoveryCodesLeft
+    UpdateRequest:
+      type: object
+      properties:
+        currentPassword:
+          type: string
+          minLength: 1
+        email:
+          type: string
+          format: email
+          description: 新しいメールアドレス。変えないなら省く
+          maxLength: 255
+          minLength: 0
+        newPassword:
+          type: string
+          description: 新しいパスワード。変えないなら省く
+          maxLength: 72
+          minLength: 8
+      required:
+      - currentPassword
+    UserResponse:
+      type: object
+      properties:
+        bio:
+          type:
+          - string
+          - "null"
+          description: 自己紹介。無ければ null
+        createdAt:
+          type: string
+          format: date-time
+        displayName:
+          type: string
+        email:
+          type: string
+        iconUpdatedAt:
+          type:
+          - string
+          - "null"
+          format: date-time
+          description: アイコンを変えた時刻。アイコンが無ければ null
+        id:
+          type: string
+      required:
+      - bio
+      - createdAt
+      - displayName
+      - email
+      - iconUpdatedAt
+      - id
+    VerifyEmailRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          maxLength: 100
+          minLength: 0
+      required:
+      - token
+  securitySchemes:
+    jwtCookie:
+      description: ログインすると付く Cookie(中身は JWT、有効期限は15分)。Swagger UI では、ログインの API を試すと自動で付く
+      in: cookie
+      name: EVENT_TOKEN
+      type: apiKey

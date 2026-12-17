@@ -1,0 +1,34 @@
+spring:
+  config:
+    import: classpath:springdoc.yml
+  # テストは Docker 無しで動くよう H2 を使う。IGNORECASE で MySQL の照合順序(大文字・小文字を区別しない)に合わせる
+  datasource:
+    url: jdbc:h2:mem:eventinvite;MODE=MySQL;DATABASE_TO_LOWER=TRUE;IGNORECASE=TRUE;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  # 本番と同じく Flyway の SQL でテーブルを作り、エンティティとずれていないかを validate で確かめる
+  flyway:
+    placeholders:
+      icon_data_type: VARBINARY(1048576)
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+app:
+  # 毎回同じ鍵にして、テストの結果が実行ごとに変わらないようにする
+  auth:
+    jwt-secret: test-secret-that-is-at-least-32-bytes-long
+    access-token-ttl: 15m
+    refresh-token-ttl: 7d
+    cookie-secure: false
+  public-url: http://localhost:5173
+  # ほとんどのテストは登録してすぐログインする。確認の動きは EmailVerificationTest で確かめる
+  email-verification:
+    required: false
+  register:
+    per-hour: 100000
+  # 再設定・再送のメールを、応答のあとではなくその場で送る(テストのトランザクションの中で、送ったリンクを確かめるため)
+  mail:
+    background: false

@@ -1,0 +1,107 @@
+// このファイルは自動で作っている。直接書き換えない。
+// API を変えたら backend で mvn test -Dtest=OpenApiDocTest -Dopenapi.update=true を実行すると、
+// docs/openapi.yaml と一緒に作り直される(OpenApiDocTest が、コードと合っているかも確かめる)
+
+export interface ApiError {
+  /** 画面が出し分けに使う目印。ログインで認証アプリのコードが要るときの TWO_FACTOR_REQUIRED だけ。ほかは付かない */
+  code?: string;
+  /** 画面にそのまま出せる日本語の説明 */
+  message: string;
+  /** HTTP ステータス */
+  status: number;
+  timestamp: string;
+}
+
+export interface CodeRequest {
+  code: string;
+}
+
+export interface DeleteAccountRequest {
+  password: string;
+}
+
+export interface DisableRequest {
+  code: string;
+  password: string;
+}
+
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+export interface LoginRequest {
+  code?: string;
+  email: string;
+  password: string;
+}
+
+export interface ProfileUpdateRequest {
+  /** 自己紹介。200字まで(絵文字も1字と数える)。空にすると消える */
+  bio?: string;
+  displayName?: string;
+}
+
+export interface RecoveryCodes {
+  /** リカバリーコード。今だけ見られる(サーバーにはハッシュしか残らない) */
+  recoveryCodes: string[];
+}
+
+export interface RegisterRequest {
+  displayName: string;
+  email: string;
+  password: string;
+}
+
+export interface ResendVerificationRequest {
+  email: string;
+}
+
+export interface ResetPasswordRequest {
+  newPassword: string;
+  token: string;
+}
+
+export interface SessionResponse {
+  createdAt: string;
+  current: boolean;
+  device: string;
+  id: string;
+  lastUsedAt: string;
+}
+
+export interface Setup {
+  /** 秘密の鍵(Base32)。QR コードを読めないときに認証アプリへ手で入れる */
+  secret: string;
+  /** 認証アプリに読ませる otpauth:// の URI。画面が QR コードにする */
+  uri: string;
+}
+
+export interface Status {
+  /** 有効か */
+  enabled: boolean;
+  /** まだ使っていないリカバリーコードの数(無効なら0) */
+  recoveryCodesLeft: number;
+}
+
+export interface UpdateRequest {
+  currentPassword: string;
+  /** 新しいメールアドレス。変えないなら省く */
+  email?: string;
+  /** 新しいパスワード。変えないなら省く */
+  newPassword?: string;
+}
+
+export interface UserResponse {
+  /** 自己紹介。無ければ null */
+  bio: string | null;
+  createdAt: string;
+  displayName: string;
+  email: string;
+  /** アイコンを変えた時刻。アイコンが無ければ null */
+  iconUpdatedAt: string | null;
+  id: string;
+}
+
+export interface VerifyEmailRequest {
+  token: string;
+}

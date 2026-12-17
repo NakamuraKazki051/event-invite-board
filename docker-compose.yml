@@ -1,0 +1,34 @@
+# 開発用の MySQL。使うときに docker compose up -d、終わったら docker compose stop
+# プロジェクト名を固定する。フォルダ名から決めると、フォルダを移したときに別のボリュームが作られ、DB が空に見えてしまうため。
+name: event-invite
+
+services:
+  db:
+    image: mysql:8.4
+    container_name: event-invite-mysql
+    # メモリの少ないPCなので、Docker Desktop の起動と同時に勝手に立ち上がらないようにする
+    restart: "no"
+    environment:
+      # 自分のPCの中だけで使う、開発用のパスワード
+      MYSQL_ROOT_PASSWORD: eventinvite
+      MYSQL_DATABASE: eventinvite_development
+    # 低メモリ向け: 統計情報(performance_schema)を切り、バッファを小さくする
+    command:
+      - --performance-schema=OFF
+      - --innodb-buffer-pool-size=64M
+      - --innodb-log-buffer-size=8M
+      - --max-connections=30
+    # 収支管理(3306)と RaiseLine(3307)の MySQL と重ならないポート。ほかのPCからはつなげないようにする
+    ports:
+      - "127.0.0.1:3308:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -peventinvite --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  mysql-data:
