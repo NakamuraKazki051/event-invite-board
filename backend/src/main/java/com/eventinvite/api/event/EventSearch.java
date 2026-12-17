@@ -1,8 +1,11 @@
 package com.eventinvite.api.event;
 
+import com.eventinvite.api.user.Restriction;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.time.Instant;
@@ -46,6 +49,20 @@ record EventSearch(String q, Integer days, Boolean online, String prefecture, Ca
                         contains(cb, event.get("place"), word), contains(cb, event.get("prefecture"), word)));
             }
             return cb.and(all.toArray(Predicate[]::new));
+        };
+    }
+
+    /** 見ている人がブロック・ミュートしている主催者のイベントを除く */
+    static Specification<Event> notHiddenFrom(String viewerId) {
+        return (event, query, cb) -> {
+            if (viewerId == null) {
+                return cb.conjunction();
+            }
+            Subquery<String> hidden = query.subquery(String.class);
+            Root<Restriction> restriction = hidden.from(Restriction.class);
+            hidden.select(restriction.get("target").get("id"))
+                    .where(cb.equal(restriction.get("owner").get("id"), viewerId));
+            return cb.not(event.get("host").get("id").in(hidden));
         };
     }
 

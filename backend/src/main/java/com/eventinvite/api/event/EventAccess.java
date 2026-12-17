@@ -1,6 +1,8 @@
 package com.eventinvite.api.event;
 
 import com.eventinvite.api.common.ApiException;
+import com.eventinvite.api.user.Restriction;
+import com.eventinvite.api.user.RestrictionRepository;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
@@ -11,10 +13,13 @@ public class EventAccess {
 
     private final EventRepository events;
     private final ParticipationRepository participations;
+    private final RestrictionRepository restrictions;
 
-    public EventAccess(EventRepository events, ParticipationRepository participations) {
+    public EventAccess(EventRepository events, ParticipationRepository participations,
+                       RestrictionRepository restrictions) {
         this.events = events;
         this.participations = participations;
+        this.restrictions = restrictions;
     }
 
     /** 無いイベントと見せられないイベントで、同じ応答にする(招待制のイベントがあることも知らせない) */
@@ -24,9 +29,21 @@ public class EventAccess {
 
     /** 招待コード無しで見る。招待制のイベントは、主催者と参加している人だけが見られる */
     public Event visible(Long id, String viewerId) {
+        return visible(id, viewerId, null);
+    }
+
+    /** 招待制のイベントは、招待コードが合っている人も見られる */
+    public Event visible(Long id, String viewerId, String inviteCode) {
         Event event = events.findWithHostById(id).orElseThrow(EventAccess::notFound);
-        requireVisible(event, viewerId, null);
+        requireVisible(event, viewerId, inviteCode);
         return event;
+    }
+
+    /** 主催者にブロックされている人は、参加もコメントもできない */
+    public void requireNotBlocked(Event event, String userId) {
+        if (restrictions.exists(event.getHost().getId(), userId, Restriction.Kind.BLOCK)) {
+            throw ApiException.forbidden("このイベントには、参加やコメントができません");
+        }
     }
 
     /** 主催者が変えるために、行をロックして読む。中止・終了したイベントは変えられない */

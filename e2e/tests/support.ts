@@ -122,3 +122,17 @@ export async function logOut(page: Page) {
   await page.getByRole("button", { name: "ログアウト", exact: true }).click();
   await expect(page.getByRole("button", { name: "ログアウト", exact: true })).toHaveCount(0);
 }
+
+/** イベントを API で作る */
+export async function createEvent(host: Page, over: Record<string, unknown> = {}) {
+  const start = Date.now() + 3 * 86400_000;
+  const response = await host.request.post("/api/events", {
+    data: {
+      title: uniqueText("準備した会"), description: "説明", category: "LOCAL", startsAt: new Date(start).toISOString(),
+      endsAt: new Date(start + 7200_000).toISOString(), online: true, onlineUrl: "https://meet.example.com/abc",
+      capacity: 1, inviteOnly: false, ...over,
+    },
+  });
+  expect(response.status()).toBe(201);
+  return (await response.json()) as { id: string; title: string; inviteCode: string };
+}

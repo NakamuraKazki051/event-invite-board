@@ -7,6 +7,7 @@ import { useFeedback } from "../feedback";
 import { BIO_MAX, countChars, DISPLAY_NAME_MAX, displayNameLength } from "../text";
 import { currentTheme, saveTheme } from "../theme";
 import type { Me } from "../types";
+import { RestrictionSettings } from "./RestrictionSettings";
 import { SessionSettings } from "./SessionSettings";
 import { TwoFactorSettings } from "./TwoFactorSettings";
 
@@ -21,6 +22,7 @@ export function SettingsPage() {
       <PasswordForm />
       <TwoFactorSettings />
       <SessionSettings />
+      <RestrictionSettings />
       <ThemeSetting />
       <DeleteAccountForm />
     </div>
@@ -80,7 +82,7 @@ function DeleteAccountForm() {
   return (
     <form className="sheet form" onSubmit={ask} noValidate>
       <h2>アカウントの削除</h2>
-      <p className="muted">プロフィールやアイコンもすべて消え、元に戻せません。</p>
+      <p className="muted">プロフィール、主催するイベント、参加、コメントもすべて消え、元に戻せません。</p>
       <label>
         パスワード
         <input name="deletePassword" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />

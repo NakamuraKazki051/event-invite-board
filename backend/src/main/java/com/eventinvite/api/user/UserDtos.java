@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
+import java.util.List;
 
 public class UserDtos {
 
@@ -53,5 +54,17 @@ public class UserDtos {
             return new UserResponse(user.getId(), user.getEmail(), user.getDisplayName(), user.getIconUpdatedAt(),
                     user.getBio(), user.getCreatedAt());
         }
+    }
+
+    /** ほかの人にも見せるユーザーの情報。メールアドレスは入れない */
+    public record PublicUser(String id, String displayName,
+                             @Schema(types = {"string", "null"}, format = "date-time") Instant iconUpdatedAt,
+                             @Schema(types = {"string", "null"}) String bio) {
+        public static PublicUser from(User user) {
+            return new PublicUser(user.getId(), user.getDisplayName(), user.getIconUpdatedAt(), user.getBio());
+        }
+    }
+
+    public record Restrictions(List<PublicUser> blocked, List<PublicUser> muted) {
     }
 }

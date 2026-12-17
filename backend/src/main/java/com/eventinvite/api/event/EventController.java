@@ -61,7 +61,8 @@ public class EventController {
     }
 
     @Operation(operationId = "listEvents", summary = "公開イベントの一覧・検索",
-            description = "終わっていない公開イベントを、開始の近い順に20件ずつ返す。招待制のイベントは、主催者にも出さない")
+            description = "終わっていない公開イベントを、開始の近い順に20件ずつ返す。招待制のイベントは、主催者にも出さない。"
+                    + "ログインしていれば、ブロック・ミュートしている人のイベントも除く")
     @PublicApi
     @ApiErrors(400)
     @GetMapping("/events")
@@ -82,7 +83,7 @@ public class EventController {
         }
         String viewerId = currentUser.optional(httpRequest);
         Specification<Event> matching = new EventSearch(q, days, online, prefecture, category).matching(Instant.now());
-        return views.page(matching, cursor, false, viewerId);
+        return views.page(matching.and(EventSearch.notHiddenFrom(viewerId)), cursor, false, viewerId);
     }
 
     @Operation(operationId = "getEvent", summary = "イベントの詳細",

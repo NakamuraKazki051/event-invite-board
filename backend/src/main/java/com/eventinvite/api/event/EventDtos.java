@@ -1,7 +1,7 @@
 package com.eventinvite.api.event;
 
 import com.eventinvite.api.image.StoredImage;
-import com.eventinvite.api.user.User;
+import com.eventinvite.api.user.UserDtos.PublicUser;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -41,15 +41,6 @@ public class EventDtos {
 
     private static String urlOf(StoredImage image) {
         return image == null ? null : "/api/event-images/" + image.key();
-    }
-
-    /** ほかの人にも見せるユーザーの情報。メールアドレスは入れない */
-    public record PublicUser(String id, String displayName,
-                             @Schema(types = {"string", "null"}, format = "date-time") Instant iconUpdatedAt,
-                             @Schema(types = {"string", "null"}) String bio) {
-        static PublicUser from(User user) {
-            return new PublicUser(user.getId(), user.getDisplayName(), user.getIconUpdatedAt(), user.getBio());
-        }
     }
 
     /** 招待制のイベントに、招待リンクから参加するときだけ inviteCode を入れる */

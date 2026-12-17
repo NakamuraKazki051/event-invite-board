@@ -80,14 +80,15 @@ class OpenApiDocTest extends ApiTestSupport {
                 "POST /api/auth/verify-email", "POST /api/auth/resend-verification",
                 "POST /api/auth/forgot-password", "POST /api/auth/reset-password",
                 "GET /api/users/{id}/icon",
-                "GET /api/events", "GET /api/events/{id}", "GET /api/invites/{code}", "GET /api/event-images/{key}"), publicApis);
-        assertEquals(24, needLogin);
+                "GET /api/events", "GET /api/events/{id}", "GET /api/invites/{code}", "GET /api/event-images/{key}",
+                "GET /api/events/{id}/comments"), publicApis);
+        assertEquals(29, needLogin);
     }
 
     /** 入力の確認で先に 400 にならないよう、仕様書の必須の項目を埋める */
     private static AbstractMockHttpServletRequestBuilder<?> requestWithoutLogin(String method, String path,
                                                                                 JsonNode operation) {
-        String url = path.replace("{id}", "1");
+        String url = path.replaceAll("\\{[^}]+}", "1");
         HttpMethod httpMethod = HttpMethod.valueOf(method.toUpperCase(Locale.ROOT));
         JsonNode content = operation.path("requestBody").path("content");
         AbstractMockHttpServletRequestBuilder<?> request;
