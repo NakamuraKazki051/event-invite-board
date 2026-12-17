@@ -16,7 +16,7 @@ type Props = {
   reload: () => void;
 };
 
-/** 参加する・取り消すボタン。主催者以外に出す */
+/** 参加する・取り消す・キャンセル待ちのボタン。主催者以外に出す */
 export function Participation({ event, inviteCode, onChange, reload }: Props) {
   const { me } = useAuth();
   const location = useLocation();
@@ -24,28 +24,30 @@ export function Participation({ event, inviteCode, onChange, reload }: Props) {
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const path = `/api/events/${event.id}/participation`;
+  const waitlistPath = `/api/events/${event.id}/waitlist`;
 
-  const join = async () => {
+  const apply = async (to: string, done: string) => {
     setBusy(true);
     clearError();
     try {
-      onChange(await api<EventResponse>(path, { method: "POST", body: inviteCode ? { inviteCode } : {} }));
-      showToast("参加を申し込みました");
+      const changed = await api<EventResponse>(to, { method: "POST", body: inviteCode ? { inviteCode } : {} });
+      onChange(changed);
+      showToast(changed.joined ? "参加を申し込みました" : done);
     } catch (e) {
       showError(errorMessage(e));
-      // 見ている間に満席や中止になった。今の様子に直す
+      // 見ている間に、満席や中止になったか席が空いた。今の様子に直す
       if (e instanceof ApiError && e.status === 409) reload();
     } finally {
       setBusy(false);
     }
   };
-  const leave = async () => {
+  const quit = async (from: string, done: string) => {
     setConfirming(false);
     setBusy(true);
     clearError();
     try {
-      await api<void>(path, { method: "DELETE" });
-      showToast("参加を取り消しました");
+      await api<void>(from, { method: "DELETE" });
+      showToast(done);
     } catch (e) {
       showError(errorMessage(e));
     } finally {
@@ -53,6 +55,10 @@ export function Participation({ event, inviteCode, onChange, reload }: Props) {
       reload();
     }
   };
+  const join = () => apply(path, "参加を申し込みました");
+  const leave = () => quit(path, "参加を取り消しました");
+  const wait = () => apply(waitlistPath, "キャンセル待ちに入りました");
+  const stopWaiting = () => quit(waitlistPath, "キャンセル待ちをやめました");
 
   if (event.joined) {
     return (
@@ -77,13 +83,31 @@ export function Participation({ event, inviteCode, onChange, reload }: Props) {
       </div>
     );
   }
+  if (event.waitlistPosition !== null) {
+    return (
+      <div className="action">
+        <p className="notice-line">キャンセル待ち中です（{event.waitlistPosition}番目）</p>
+        <p className="small muted">席が空くと自動で参加になり、通知が届きます。</p>
+        <button type="button" className="button wide" disabled={busy} onClick={stopWaiting}>
+          キャンセル待ちをやめる
+        </button>
+      </div>
+    );
+  }
   if (isFull(event)) {
     return (
       <div className="action">
-        <button type="button" className="button wide" disabled>
-          満席です
-        </button>
-        <p className="small muted">取り消しが出ると、また参加できるようになります。</p>
+        <p className="notice-line">満席です</p>
+        {me ? (
+          <button type="button" className="button primary wide" disabled={busy} onClick={wait}>
+            キャンセル待ちをする
+          </button>
+        ) : (
+          <Link className="button primary wide" to={`/login?next=${encodeURIComponent(location.pathname)}`}>
+            ログインしてキャンセル待ちをする
+          </Link>
+        )}
+        <p className="small muted">席が空くと、申し込んだ順に自動で参加になります。</p>
       </div>
     );
   }

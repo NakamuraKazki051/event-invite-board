@@ -84,6 +84,8 @@ public class Event {
 
     private Instant cancelledAt;
 
+    private Instant hiddenAt;
+
     @Embedded
     private StoredImage image;
 
@@ -204,6 +206,15 @@ public class Event {
 
     public boolean isCancelled() {
         return cancelledAt != null;
+    }
+
+    /** 管理者が非表示にしているか */
+    public boolean isHidden() {
+        return hiddenAt != null;
+    }
+
+    public void setHiddenAt(Instant hiddenAt) {
+        this.hiddenAt = hiddenAt;
     }
 
     public StoredImage getImage() {

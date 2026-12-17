@@ -118,7 +118,11 @@ export function Comments({ event, inviteCode }: Props) {
                       削除
                     </button>
                   )}
-                  <UserMenu user={c.user} onRestricted={() => load(null)} />
+                  <UserMenu
+                    user={c.user}
+                    report={{ eventId: event.id, commentId: c.id, inviteCode }}
+                    onRestricted={() => load(null)}
+                  />
                 </div>
                 <p>{c.body}</p>
               </div>

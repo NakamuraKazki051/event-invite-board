@@ -80,6 +80,12 @@ public class GmailVerificationMailer implements VerificationMailer {
                 """.formatted(link));
     }
 
+    @Override
+    public void sendReminder(String to, String title, String text) {
+        // 件名に改行が入ると、メールのヘッダーが壊れる
+        deliver(to, "(イベントのお知らせ)", "【イベント招待掲示板】まもなく開始: " + title.replaceAll("\\R", " "), text);
+    }
+
     private void deliver(String to, String link, String subject, String text) {
         if (username.isEmpty()) {
             log.info("メールは送らず、リンクをログに出します: {} {} {}", subject, to, link);
@@ -94,7 +100,7 @@ public class GmailVerificationMailer implements VerificationMailer {
             sender.send(message);
         } catch (MailException e) {
             // 例外の文章にはメールアドレスが入ることがあるので、種類だけ出す
-            log.error("確認メールを送れませんでした: {}", e.getMostSpecificCause().getClass().getSimpleName());
+            log.error("メールを送れませんでした: {}", e.getMostSpecificCause().getClass().getSimpleName());
             throw ApiException.serviceUnavailable("確認メールを送れませんでした。時間をおいてもう一度お試しください");
         }
     }

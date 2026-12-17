@@ -42,7 +42,7 @@ class GmailVerificationMailerLogTest {
 
         assertEquals(1, logs.list.size());
         ILoggingEvent event = logs.list.get(0);
-        assertTrue(event.getFormattedMessage().startsWith("確認メールを送れませんでした"));
+        assertTrue(event.getFormattedMessage().startsWith("メールを送れませんでした"));
         assertFalse(event.getFormattedMessage().contains(address));
         assertNull(event.getThrowableProxy());
     }

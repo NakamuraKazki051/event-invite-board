@@ -26,7 +26,8 @@ function event(over: Partial<EventResponse> = {}): EventResponse {
   return {
     id: "7", title: "もくもく会", description: "説明です", category: "STUDY", startsAt: later(3), endsAt: later(3, 2),
     online: false, prefecture: "東京都", place: "青葉ビル", onlineUrl: null, capacity: 10, inviteOnly: false,
-    inviteCode: null, cancelled: false, hosting: false, joined: false, bookmarked: false, participantCount: 3, imageUrl: null,
+    inviteCode: null, cancelled: false, hosting: false, joined: false, waiting: false, bookmarked: false, hidden: false,
+    waitlistCount: 0, waitlistPosition: null, participantCount: 3, imageUrl: null,
     host: { id: "u2", displayName: "けんた", iconUpdatedAt: null, bio: null }, ...over,
   };
 }
@@ -174,7 +175,7 @@ describe("参加", () => {
     });
     open("/events/7");
     await userEvent.click(await screen.findByRole("button", { name: "参加する" }));
-    expect(await screen.findByRole("button", { name: "満席です" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "キャンセル待ちをする" })).toBeTruthy();
     expect(showError).toHaveBeenCalledWith("満席になりました");
   });
 

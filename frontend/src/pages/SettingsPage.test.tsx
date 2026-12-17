@@ -5,7 +5,7 @@ import { api } from "../api";
 import type { Me } from "../types";
 import { SettingsPage } from "./SettingsPage";
 
-const ME: Me = { id: "u1", email: "a@example.com", displayName: "アリス", iconUpdatedAt: null, bio: null, createdAt: "" };
+const ME: Me = { id: "u1", email: "a@example.com", displayName: "アリス", iconUpdatedAt: null, bio: null, createdAt: "", reminderMail: true };
 const updateMe = vi.fn();
 const deleteAccount = vi.fn();
 const showError = vi.fn();

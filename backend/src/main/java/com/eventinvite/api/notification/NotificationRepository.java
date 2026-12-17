@@ -27,8 +27,11 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     boolean existsUnread(@Param("userId") String userId, @Param("kind") Notification.Kind kind,
                          @Param("eventId") Long eventId, @Param("actorId") String actorId);
 
-    @Query("select p.user from Participation p where p.event.id = :eventId")
-    List<User> findParticipants(@Param("eventId") Long eventId);
+    /** 参加している人と、キャンセル待ちの人 */
+    @Query("""
+            select u from User u where u.id in (select p.user.id from Participation p where p.event.id = :eventId)
+              or u.id in (select w.user.id from WaitlistEntry w where w.event.id = :eventId)""")
+    List<User> findApplicants(@Param("eventId") Long eventId);
 
     /** upTo までを読んだことにする。画面を開いたあとに届いたものは、未読のまま残る */
     @Modifying

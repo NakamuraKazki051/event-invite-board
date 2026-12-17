@@ -48,11 +48,12 @@ public class EventController {
     private final ParticipationRepository participations;
     private final UserRepository users;
     private final Notifier notifier;
+    private final Waitlist waitlist;
     private final CurrentUser currentUser;
     private final RateLimiter rateLimiter;
 
     public EventController(EventRepository events, EventAccess access, EventViews views,
-                           ParticipationRepository participations, UserRepository users, Notifier notifier, CurrentUser currentUser,
+                           ParticipationRepository participations, UserRepository users, Notifier notifier, Waitlist waitlist, CurrentUser currentUser,
                            RateLimiter rateLimiter) {
         this.events = events;
         this.access = access;
@@ -60,6 +61,7 @@ public class EventController {
         this.participations = participations;
         this.users = users;
         this.notifier = notifier;
+        this.waitlist = waitlist;
         this.currentUser = currentUser;
         this.rateLimiter = rateLimiter;
     }
@@ -108,8 +110,8 @@ public class EventController {
     @GetMapping("/invites/{code}")
     @Transactional(readOnly = true)
     public EventResponse getInvited(@PathVariable String code, HttpServletRequest httpRequest) {
-        Event event = events.findWithHostByInviteCode(code).orElseThrow(EventAccess::notFound);
-        return views.response(event, currentUser.optional(httpRequest));
+        String viewerId = currentUser.optional(httpRequest);
+        return views.response(access.visibleByInvite(code, viewerId), viewerId);
     }
 
     @Operation(operationId = "createEvent", summary = "イベントを投稿する",
@@ -145,7 +147,13 @@ public class EventController {
         if (event.movesTo(details)) {
             notifier.toParticipants(event, Notification.Kind.EVENT_CHANGED);
         }
+        Instant earliest = Instant.now().plus(ReminderMails.BEFORE);
+        if (!event.getStartsAt().equals(details.startsAt()) && details.startsAt().isAfter(earliest)) {
+            participations.resetReminders(id);
+        }
         event.change(details);
+        // 定員を増やした分だけ、待っている人を繰り上げる
+        waitlist.fillLocked(event);
         return views.response(event, userId);
     }
 

@@ -82,6 +82,8 @@ export interface EventResponse {
   category: "MUSIC" | "SPORTS" | "STUDY" | "LOCAL" | "OTHER";
   description: string;
   endsAt: string;
+  /** 管理者が非表示にしているか。主催者と管理者だけが見られる */
+  hidden: boolean;
   host: PublicUser;
   /** 自分が主催しているか */
   hosting: boolean;
@@ -102,6 +104,12 @@ export interface EventResponse {
   prefecture: string | null;
   startsAt: string;
   title: string;
+  /** 自分がキャンセル待ちをしているか */
+  waiting: boolean;
+  /** キャンセル待ちの人数 */
+  waitlistCount: number;
+  /** 自分のキャンセル待ちの順番(1から)。待っていなければ null */
+  waitlistPosition: number | null;
 }
 
 export interface EventSummary {
@@ -127,6 +135,8 @@ export interface EventSummary {
   prefecture: string | null;
   startsAt: string;
   title: string;
+  /** 自分がキャンセル待ちをしているか */
+  waiting: boolean;
 }
 
 export interface ForgotPasswordRequest {
@@ -161,7 +171,7 @@ export interface NotificationResponse {
   eventId: string;
   eventTitle: string;
   id: string;
-  kind: "EVENT_CHANGED" | "EVENT_CANCELLED" | "JOINED" | "COMMENTED";
+  kind: "PROMOTED" | "EVENT_HIDDEN" | "EVENT_CHANGED" | "EVENT_CANCELLED" | "JOINED" | "COMMENTED";
   read: boolean;
 }
 
@@ -169,6 +179,8 @@ export interface ProfileUpdateRequest {
   /** 自己紹介。200字まで(絵文字も1字と数える)。空にすると消える */
   bio?: string;
   displayName?: string;
+  /** 参加するイベントの前日に、お知らせのメールを受け取るか */
+  reminderMail?: boolean;
 }
 
 export interface PublicUser {
@@ -187,6 +199,42 @@ export interface RegisterRequest {
   displayName: string;
   email: string;
   password: string;
+}
+
+export interface ReportPage {
+  /** 続きを読むときに cursor に渡す値。無ければ null */
+  nextCursor: string | null;
+  /** 新しい順 */
+  reports: ReportResponse[];
+}
+
+export interface ReportRequest {
+  /** コメントを通報するときだけ入れる */
+  commentId?: number;
+  detail?: string;
+  eventId: number;
+  /** 招待リンクから見ているときのコード */
+  inviteCode?: string;
+  reason: "SPAM" | "INAPPROPRIATE" | "HARASSMENT" | "OTHER";
+}
+
+export interface ReportResponse {
+  /** 通報されたものを書いた人 */
+  author: PublicUser;
+  /** 通報されたコメントの文か、イベントの説明 */
+  body: string;
+  /** イベントへの通報なら null */
+  commentId: string | null;
+  createdAt: string;
+  detail: string | null;
+  eventId: string;
+  eventTitle: string;
+  handled: boolean;
+  /** もう非表示にしてあるか */
+  hidden: boolean;
+  id: string;
+  reason: "SPAM" | "INAPPROPRIATE" | "HARASSMENT" | "OTHER";
+  reporter: PublicUser;
 }
 
 export interface ResendVerificationRequest {
@@ -227,6 +275,8 @@ export interface Status {
 
 export interface UnreadCount {
   count: number;
+  /** 管理者にだけ、まだ対応していない通報の数。ほかの人には null */
+  openReports: number | null;
 }
 
 export interface UpdateRequest {
@@ -246,6 +296,8 @@ export interface UserResponse {
   /** アイコンを変えた時刻。アイコンが無ければ null */
   iconUpdatedAt: string | null;
   id: string;
+  /** 参加するイベントの前日に、お知らせのメールを受け取るか */
+  reminderMail: boolean;
 }
 
 export interface VerifyEmailRequest {

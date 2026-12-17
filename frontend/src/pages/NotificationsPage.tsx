@@ -8,8 +8,10 @@ import { unreadChanged } from "../unread";
 import { usePaged } from "../usePaged";
 
 const MESSAGES: Record<NotificationResponse["kind"], (n: NotificationResponse) => string> = {
-  EVENT_CHANGED: () => "参加するイベントの日時か場所が変わりました",
-  EVENT_CANCELLED: () => "参加するイベントが中止になりました",
+  PROMOTED: () => "席が空いたので、キャンセル待ちから参加になりました",
+  EVENT_HIDDEN: () => "運営が、あなたのイベントを非表示にしました",
+  EVENT_CHANGED: () => "申し込んだイベントの日時か場所が変わりました",
+  EVENT_CANCELLED: () => "申し込んだイベントが中止になりました",
   JOINED: (n) => `${n.actorName}さんが参加を申し込みました`,
   COMMENTED: (n) => `${n.actorName}さんがコメントしました`,
 };

@@ -39,6 +39,7 @@ function EventDetail({ path, inviteCode, viewer }: DetailProps) {
             {event.hosting ? "招待した人だけに公開しています" : `${event.host.displayName}さんからの招待です`}
           </p>
         )}
+        {event.hidden && <p className="notice-line cancelled">運営が非表示にしています。ほかの人には見えません。</p>}
         {event.cancelled && <p className="notice-line cancelled">このイベントは中止になりました。</p>}
         {event.imageUrl && <img className="cover" src={event.imageUrl} alt="" />}
         <h1>{event.title}</h1>
@@ -46,7 +47,7 @@ function EventDetail({ path, inviteCode, viewer }: DetailProps) {
           <Avatar user={event.host} />
           <span>主催：{event.host.displayName}</span>
           <span className="muted">{CATEGORIES[event.category]}</span>
-          <UserMenu user={event.host} onRestricted={status.retry} />
+          <UserMenu user={event.host} report={{ eventId: event.id, inviteCode }} onRestricted={status.retry} />
         </div>
       </header>
       <article className="sheet body">
@@ -84,6 +85,7 @@ function EventDetail({ path, inviteCode, viewer }: DetailProps) {
               {event.capacity === null
                 ? `${event.participantCount}人（定員なし）`
                 : `${event.participantCount} / ${event.capacity}人`}
+              {event.waitlistCount > 0 && `（キャンセル待ち ${event.waitlistCount}人）`}
             </dd>
           </dl>
           <EventActions event={event} inviteCode={inviteCode} onChange={setEvent} reload={status.retry} />
@@ -108,11 +110,11 @@ function EventActions({ event, inviteCode, onChange, reload }: ActionProps) {
   const { showError, showToast } = useFeedback();
   const [confirming, setConfirming] = useState(false);
 
-  if (event.cancelled || isOver(event)) {
+  if (event.cancelled || event.hidden || isOver(event)) {
     return (
       <div className="action">
         <button type="button" className="button wide" disabled>
-          {event.cancelled ? "このイベントは中止です" : "終了しました"}
+          {event.cancelled ? "このイベントは中止です" : event.hidden ? "非表示になっています" : "終了しました"}
         </button>
       </div>
     );
@@ -142,7 +144,7 @@ function EventActions({ event, inviteCode, onChange, reload }: ActionProps) {
       {confirming && (
         <ConfirmDialog
           title="イベントを中止しますか？"
-          message="イベントのページには「中止」と表示され、参加する人に通知が届きます。元には戻せません。"
+          message="イベントのページには「中止」と表示され、参加する人とキャンセル待ちの人に通知が届きます。元には戻せません。"
           confirmLabel="中止する"
           onConfirm={cancel}
           onCancel={() => setConfirming(false)}

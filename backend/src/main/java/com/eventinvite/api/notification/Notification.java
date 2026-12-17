@@ -23,9 +23,13 @@ import java.time.Instant;
 public class Notification {
 
     public enum Kind {
-        /** 参加するイベントの日時か場所が変わった */
+        /** キャンセル待ちから参加に繰り上がった */
+        PROMOTED,
+        /** 自分のイベントを管理者が非表示にした */
+        EVENT_HIDDEN,
+        /** 参加する・キャンセル待ちのイベントの日時か場所が変わった */
         EVENT_CHANGED,
-        /** 参加するイベントが中止になった */
+        /** 参加する・キャンセル待ちのイベントが中止になった */
         EVENT_CANCELLED,
         /** 自分のイベントに参加した人がいる */
         JOINED,

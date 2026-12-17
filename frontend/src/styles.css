@@ -198,6 +198,14 @@ textarea { resize: vertical; line-height: 1.7; }
 .notifications a:hover { background: var(--accent-soft); }
 .notifications .badge { margin: 0 4px 0 0; }
 
+/* ===== 通報 ===== */
+.reports { list-style: none; margin: 14px 0; }
+.reports li { display: grid; gap: 8px; }
+.reports blockquote { padding: 10px 14px; border-left: 3px solid var(--muted); background: var(--bg); }
+.reported { white-space: pre-wrap; max-height: 12em; overflow: auto; }
+.report-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.modal.form p { margin: 0; }
+
 /* ===== イベントの詳細 ===== */
 .detail { display: grid; grid-template-columns: minmax(0, 1fr) 300px; grid-template-rows: auto 1fr; gap: 0 28px; align-items: start; }
 .detail .head { grid-column: 1; border-bottom: 0; border-radius: 4px 4px 0 0; padding-bottom: 0; }

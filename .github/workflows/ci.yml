@@ -103,6 +103,7 @@ jobs:
         env:
           DB_URL: jdbc:mysql://127.0.0.1:3306/eventinvite_e2e
           APP_PUBLIC_URL: http://localhost:8082
+          ADMIN_EMAILS: admin@example.com
         run: |
           nohup java -jar backend/target/event-invite-api-0.1.0.jar --server.port=8082 > e2e/app.log 2>&1 &
           for i in $(seq 1 60); do

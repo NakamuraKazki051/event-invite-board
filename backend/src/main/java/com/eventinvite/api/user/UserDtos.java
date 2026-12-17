@@ -42,17 +42,19 @@ public class UserDtos {
     public record ProfileUpdateRequest(
             @Size(max = User.DISPLAY_NAME_MAX, message = "表示名は50文字以内で入力してください")
             String displayName,
-            @Schema(description = "自己紹介。200字まで(絵文字も1字と数える)。空にすると消える") String bio
+            @Schema(description = "自己紹介。200字まで(絵文字も1字と数える)。空にすると消える") String bio,
+            @Schema(description = "参加するイベントの前日に、お知らせのメールを受け取るか") Boolean reminderMail
     ) {
     }
 
     /** ログインしている本人に返す。メールアドレスを含む */
     public record UserResponse(String id, String email, String displayName,
                                @Schema(types = {"string", "null"}, format = "date-time", description = "アイコンを変えた時刻。アイコンが無ければ null") Instant iconUpdatedAt,
-                               @Schema(types = {"string", "null"}, description = "自己紹介。無ければ null") String bio, Instant createdAt) {
+                               @Schema(types = {"string", "null"}, description = "自己紹介。無ければ null") String bio, Instant createdAt,
+                               @Schema(description = "参加するイベントの前日に、お知らせのメールを受け取るか") boolean reminderMail) {
         public static UserResponse from(User user) {
             return new UserResponse(user.getId(), user.getEmail(), user.getDisplayName(), user.getIconUpdatedAt(),
-                    user.getBio(), user.getCreatedAt());
+                    user.getBio(), user.getCreatedAt(), user.isReminderMail());
         }
     }
 

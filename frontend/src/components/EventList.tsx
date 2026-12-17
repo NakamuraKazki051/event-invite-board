@@ -46,6 +46,7 @@ function EventItem({ event }: { event: EventSummary }) {
           <span>{CATEGORIES[event.category]}</span>
           <Seats event={event} />
           {event.joined && <span className="state">{isOver(event) ? "参加" : "参加予定"}</span>}
+          {event.waiting && <span className="state">キャンセル待ち</span>}
           {event.hosting && <span className="state">主催</span>}
         </div>
       </div>

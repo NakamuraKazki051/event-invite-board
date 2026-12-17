@@ -13,7 +13,7 @@ public class SpaController {
     // メールのリンク(/verify-email・/reset-password)も、ここに無いと開いたときに 404 になる
     @GetMapping({"/login", "/register", "/verify-email", "/forgot-password", "/reset-password", "/settings",
             "/events/new", "/events/{id:[0-9]+}", "/events/{id:[0-9]+}/edit", "/invite/{code}", "/me/events", "/me/events/hosting",
-            "/me/events/bookmarks", "/calendar", "/notifications"})
+            "/me/events/bookmarks", "/calendar", "/notifications", "/admin/reports"})
     public String index() {
         return "forward:/index.html";
     }

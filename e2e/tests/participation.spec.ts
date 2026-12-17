@@ -48,5 +48,5 @@ test("残り1席に同時に申し込んでも、参加できるのは1人だけ
   }
   const guest = await session();
   await guest.goto(`/events/${last}`);
-  await expect(guest.getByRole("button", { name: "満席です" })).toBeVisible();
+  await expect(guest.getByText("満席です")).toBeVisible();
 });

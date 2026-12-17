@@ -4,7 +4,7 @@ import com.eventinvite.api.auth.CurrentUser;
 import com.eventinvite.api.common.ApiErrors;
 import com.eventinvite.api.common.ApiException;
 import com.eventinvite.api.common.OpenApiConfig;
-import com.eventinvite.api.event.ParticipationRepository;
+import com.eventinvite.api.event.Waitlist;
 import com.eventinvite.api.user.UserDtos.PublicUser;
 import com.eventinvite.api.user.UserDtos.Restrictions;
 import io.swagger.v3.oas.annotations.Operation;
@@ -20,7 +20,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.time.Instant;
 import java.util.List;
 
 /** ブロックとミュート */
@@ -30,15 +29,15 @@ import java.util.List;
 public class RestrictionController {
 
     private final RestrictionRepository restrictions;
-    private final ParticipationRepository participations;
-    private final UserRepository users;
+    private final RestrictionService service;
+    private final Waitlist waitlist;
     private final CurrentUser currentUser;
 
-    public RestrictionController(RestrictionRepository restrictions, ParticipationRepository participations,
-                                 UserRepository users, CurrentUser currentUser) {
+    public RestrictionController(RestrictionRepository restrictions, RestrictionService service, Waitlist waitlist,
+                                 CurrentUser currentUser) {
         this.restrictions = restrictions;
-        this.participations = participations;
-        this.users = users;
+        this.service = service;
+        this.waitlist = waitlist;
         this.currentUser = currentUser;
     }
 
@@ -59,22 +58,13 @@ public class RestrictionController {
     @ApiErrors({400, 404})
     @PutMapping("/{kind}/{userId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Transactional
     public void add(@PathVariable Restriction.Kind kind, @PathVariable String userId, HttpServletRequest httpRequest) {
         String ownerId = currentUser.require(httpRequest);
         if (ownerId.equals(userId)) {
             throw ApiException.badRequest("自分自身は選べません");
         }
-        User target = users.findById(userId).orElseThrow(() -> ApiException.notFound("ユーザーが見つかりません"));
-        // 同時に2回押されても1つになるよう、自分の行をロックしてから確かめる
-        User owner = users.findByIdForUpdate(ownerId).orElseThrow();
-        Instant now = Instant.now();
-        if (!restrictions.exists(ownerId, userId, kind)) {
-            restrictions.saveAndFlush(new Restriction(owner, target, kind, now));
-        }
-        if (kind == Restriction.Kind.BLOCK) {
-            participations.removeFromUpcomingEvents(ownerId, userId, now);
-        }
+        // 確定してから、空いた席にキャンセル待ちの人を繰り上げる
+        service.add(ownerId, userId, kind).forEach(waitlist::fill);
     }
 
     @Operation(operationId = "removeRestriction", summary = "ブロック・ミュートを解除する",

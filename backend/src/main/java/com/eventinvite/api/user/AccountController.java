@@ -5,6 +5,7 @@ import com.eventinvite.api.common.ApiErrors;
 import com.eventinvite.api.common.ApiException;
 import com.eventinvite.api.common.OpenApiConfig;
 import com.eventinvite.api.common.RateLimiter;
+import com.eventinvite.api.event.Waitlist;
 import com.eventinvite.api.image.ImageStorage;
 import com.eventinvite.api.user.UserDtos.DeleteAccountRequest;
 import io.swagger.v3.oas.annotations.Operation;
@@ -36,16 +37,18 @@ public class AccountController {
     private final AccountDeletionService deletion;
     private final PasswordEncoder passwordEncoder;
     private final ImageStorage images;
+    private final Waitlist waitlist;
     private final CurrentUser currentUser;
     private final RateLimiter rateLimiter;
 
     public AccountController(UserRepository userRepository, AccountDeletionService deletion,
-                             PasswordEncoder passwordEncoder, ImageStorage images,
+                             PasswordEncoder passwordEncoder, ImageStorage images, Waitlist waitlist,
                              CurrentUser currentUser, RateLimiter rateLimiter) {
         this.userRepository = userRepository;
         this.deletion = deletion;
         this.passwordEncoder = passwordEncoder;
         this.images = images;
+        this.waitlist = waitlist;
         this.currentUser = currentUser;
         this.rateLimiter = rateLimiter;
     }
@@ -67,7 +70,9 @@ public class AccountController {
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw ApiException.badRequest("パスワードが正しくありません");
         }
-        deletion.delete(userId).forEach(images::deleteQuietly);
+        AccountDeletionService.Deleted deleted = deletion.delete(userId);
+        deleted.imageKeys().forEach(images::deleteQuietly);
+        deleted.freedEventIds().forEach(waitlist::fill);
         // ユーザーがいなくなったので、どの端末の JWT も CurrentUser が断る。この端末の Cookie も消しておく
         currentUser.clearCookie(httpResponse);
     }

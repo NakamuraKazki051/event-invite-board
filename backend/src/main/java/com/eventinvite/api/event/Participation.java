@@ -33,6 +33,9 @@ public class Participation {
     @Column(nullable = false)
     private Instant joinedAt;
 
+    // 前日のお知らせメールを送った時刻。開始まで24時間を切ってから参加した人には送らないので、参加した時刻を入れる
+    private Instant remindedAt;
+
     protected Participation() {
     }
 
@@ -40,6 +43,15 @@ public class Participation {
         this.event = event;
         this.user = user;
         this.joinedAt = now;
+        this.remindedAt = event.getStartsAt().isAfter(now.plus(ReminderMails.BEFORE)) ? null : now;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public Event getEvent() {
+        return event;
     }
 
     public User getUser() {
