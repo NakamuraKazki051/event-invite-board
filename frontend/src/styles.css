@@ -197,6 +197,23 @@ textarea { resize: vertical; line-height: 1.7; }
 .people { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; }
 .people li { display: flex; align-items: center; gap: 6px; }
 .past-toggle { display: inline-flex; align-items: center; gap: 8px; font-weight: 400; }
+.comments-section { margin-top: 30px; }
+.comments { list-style: none; margin-bottom: 18px; }
+.comments li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.comments p { white-space: pre-wrap; }
+.comment-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; font-size: 14px; }
+.comment-head .text-button { padding: 0; }
+.by-host { color: var(--accent); font-weight: 700; }
+.comment-form { display: grid; gap: 8px; margin-top: 18px; }
+/* 「…」メニュー（ミュート、ブロック） */
+.user-menu { position: relative; margin-left: auto; }
+.user-menu-button { min-width: 36px; padding: 2px 8px; border: 0; border-radius: 4px; background: none; color: var(--muted); font: inherit; font-weight: 700; cursor: pointer; }
+.user-menu-button:hover { background: var(--accent-soft); }
+.user-menu-items { position: absolute; right: 0; top: 100%; z-index: 5; display: grid; min-width: 160px; padding: 4px; border: 1px solid var(--muted); border-radius: 4px; background: var(--paper); box-shadow: 0 4px 12px rgb(0 0 0 / .15); }
+.user-menu-items button { padding: 10px 12px; border: 0; border-radius: 4px; background: none; color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.user-menu-items button:hover { background: var(--accent-soft); }
+.person { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.form h3 { font-size: 15px; }
 /* 招待状の紐（2本の赤い線）。招待制のイベントにだけ付く */
 .invited { border-top: 0; padding-top: 34px; position: relative; }
 .invited::before {

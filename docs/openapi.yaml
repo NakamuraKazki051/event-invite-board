@@ -19,9 +19,11 @@ tags:
   name: イベント
 - description: 参加表明・参加者・マイページ
   name: 参加
+- description: イベントのコメント
+  name: コメント
 - description: アイコン・メールとパスワードの変更・アカウントの削除
   name: ユーザー
-- description: 表示名・自己紹介・アイコンの変更、2段階認証、ログイン中の端末
+- description: 表示名・自己紹介・アイコンの変更、2段階認証、ログイン中の端末、ブロックとミュート
   name: 自分の設定
 paths:
   /api/auth/forgot-password:
@@ -274,6 +276,34 @@ paths:
       summary: メールアドレスの確認
       tags:
       - 認証
+  /api/comments/{id}:
+    delete:
+      operationId: deleteComment
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "204":
+          description: No Content
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: ログインしていない(ログインの API では、メールアドレスかパスワードが違う)
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 見つからない
+      summary: 自分のコメントを削除する
+      tags:
+      - コメント
   /api/event-images/{key}:
     get:
       description: URL はイベントの応答に入る。推測できない名前なので、イベントを見られる人だけが開ける
@@ -308,7 +338,7 @@ paths:
       - イベント
   /api/events:
     get:
-      description: 終わっていない公開イベントを、開始の近い順に20件ずつ返す。招待制のイベントは、主催者にも出さない
+      description: 終わっていない公開イベントを、開始の近い順に20件ずつ返す。招待制のイベントは、主催者にも出さない。ログインしていれば、ブロック・ミュートしている人のイベントも除く
       operationId: listEvents
       parameters:
       - description: キーワード。空白で区切ると、すべてを含むもの(5語まで)
@@ -534,6 +564,109 @@ paths:
       summary: イベントを中止する
       tags:
       - イベント
+  /api/events/{id}/comments:
+    get:
+      description: 新しい順に30件ずつ。自分がブロック・ミュートしている人のコメントは除く。イベントを見られない人には 404
+      operationId: listComments
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - description: 招待リンクから見ているときのコード
+        in: query
+        name: inviteCode
+        required: false
+        schema:
+          type: string
+      - description: 前のページの nextCursor
+        in: query
+        name: cursor
+        required: false
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommentPage"
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 入力が正しくない
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 見つからない
+      security: []
+      summary: コメントの一覧
+      tags:
+      - コメント
+    post:
+      description: 500文字まで。主催者にブロックされていれば 403。5分に20回まで
+      operationId: createComment
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CommentRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommentResponse"
+          description: Created
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 入力が正しくない
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: ログインしていない(ログインの API では、メールアドレスかパスワードが違う)
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: メールアドレスの確認が済んでいない
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 見つからない
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 回数が多すぎる。少し待ってからやり直す
+      summary: コメントを書く
+      tags:
+      - コメント
   /api/events/{id}/image:
     delete:
       description: 主催者だけ
@@ -769,7 +902,7 @@ paths:
       - 参加
     post:
       description: 招待制のイベントは inviteCode が要る(無い・違うなら 404)。もう参加していれば、そのまま 200。満席・中止・終了・自分が主催するイベントは
-        409
+        409。主催者にブロックされていれば 403
       operationId: joinEvent
       parameters:
       - in: path
@@ -797,6 +930,12 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiError"
           description: ログインしていない(ログインの API では、メールアドレスかパスワードが違う)
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: メールアドレスの確認が済んでいない
         "404":
           content:
             application/json:
@@ -978,6 +1117,102 @@ paths:
                 $ref: "#/components/schemas/ApiError"
           description: ログインしていない(ログインの API では、メールアドレスかパスワードが違う)
       summary: 表示名と自己紹介を変える
+      tags:
+      - 自分の設定
+  /api/me/restrictions:
+    get:
+      operationId: listRestrictions
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Restrictions"
+          description: OK
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: ログインしていない(ログインの API では、メールアドレスかパスワードが違う)
+      summary: ブロック・ミュートしている人
+      tags:
+      - 自分の設定
+  /api/me/restrictions/{kind}/{userId}:
+    delete:
+      description: ブロックで外れた参加は、元に戻らない
+      operationId: removeRestriction
+      parameters:
+      - in: path
+        name: kind
+        required: true
+        schema:
+          type: string
+          enum:
+          - BLOCK
+          - MUTE
+      - in: path
+        name: userId
+        required: true
+        schema:
+          type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 入力が正しくない
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: ログインしていない(ログインの API では、メールアドレスかパスワードが違う)
+      summary: ブロック・ミュートを解除する
+      tags:
+      - 自分の設定
+    put:
+      description: 相手には知らせない。BLOCK では、相手をこれからの自分のイベントの参加者からも外す。もうしていれば何もしない
+      operationId: addRestriction
+      parameters:
+      - in: path
+        name: kind
+        required: true
+        schema:
+          type: string
+          enum:
+          - BLOCK
+          - MUTE
+      - in: path
+        name: userId
+        required: true
+        schema:
+          type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 入力が正しくない
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: ログインしていない(ログインの API では、メールアドレスかパスワードが違う)
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 見つからない
+      summary: ブロック・ミュートする
       tags:
       - 自分の設定
   /api/me/sessions:
@@ -1363,6 +1598,58 @@ components:
           minLength: 0
       required:
       - code
+    CommentPage:
+      type: object
+      properties:
+        comments:
+          type: array
+          description: 新しい順
+          items:
+            $ref: "#/components/schemas/CommentResponse"
+        nextCursor:
+          type:
+          - string
+          - "null"
+          description: もっと前のコメントを読むときに cursor に渡す値。無ければ null
+      required:
+      - comments
+      - nextCursor
+    CommentRequest:
+      type: object
+      properties:
+        body:
+          type: string
+          maxLength: 500
+          minLength: 0
+        inviteCode:
+          type: string
+      required:
+      - body
+    CommentResponse:
+      type: object
+      properties:
+        body:
+          type: string
+        byHost:
+          type: boolean
+          description: イベントの主催者のコメントか
+        createdAt:
+          type: string
+          format: date-time
+        id:
+          type: string
+        mine:
+          type: boolean
+          description: 自分のコメントか
+        user:
+          $ref: "#/components/schemas/PublicUser"
+      required:
+      - body
+      - byHost
+      - createdAt
+      - id
+      - mine
+      - user
     DeleteAccountRequest:
       type: object
       properties:
@@ -1739,6 +2026,20 @@ components:
       required:
       - newPassword
       - token
+    Restrictions:
+      type: object
+      properties:
+        blocked:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicUser"
+        muted:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicUser"
+      required:
+      - blocked
+      - muted
     SessionResponse:
       type: object
       properties:

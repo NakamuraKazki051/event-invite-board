@@ -7,7 +7,7 @@ import com.eventinvite.api.common.OpenApiConfig;
 import com.eventinvite.api.event.EventDtos.EventPage;
 import com.eventinvite.api.event.EventDtos.EventResponse;
 import com.eventinvite.api.event.EventDtos.JoinRequest;
-import com.eventinvite.api.event.EventDtos.PublicUser;
+import com.eventinvite.api.user.UserDtos.PublicUser;
 import com.eventinvite.api.user.UserRepository;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -58,8 +58,8 @@ public class ParticipationController {
 
     @Operation(operationId = "joinEvent", summary = "イベントに参加する",
             description = "招待制のイベントは inviteCode が要る(無い・違うなら 404)。もう参加していれば、そのまま 200。"
-                    + "満席・中止・終了・自分が主催するイベントは 409")
-    @ApiErrors({404, 409})
+                    + "満席・中止・終了・自分が主催するイベントは 409。主催者にブロックされていれば 403")
+    @ApiErrors({403, 404, 409})
     @PostMapping("/events/{id}/participation")
     @Transactional
     public EventResponse join(@PathVariable Long id, @Valid @RequestBody JoinRequest request,
@@ -71,6 +71,7 @@ public class ParticipationController {
         if (event.isHostedBy(userId)) {
             throw ApiException.conflict("自分が主催するイベントです");
         }
+        access.requireNotBlocked(event, userId);
         if (!participations.isJoined(id, userId)) {
             if (event.getCapacity() != null && participations.countByEvent(id) >= event.getCapacity()) {
                 throw ApiException.conflict("満席になりました");

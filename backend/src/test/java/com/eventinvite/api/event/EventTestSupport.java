@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 /** イベントを API で作るヘルパー */
-abstract class EventTestSupport extends ApiTestSupport {
+public abstract class EventTestSupport extends ApiTestSupport {
 
     protected static Instant hoursLater(long hours) {
         return Instant.now().truncatedTo(ChronoUnit.HOURS).plus(Duration.ofHours(hours + 1));

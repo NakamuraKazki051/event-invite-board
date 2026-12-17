@@ -17,6 +17,9 @@ vi.mock("../api", async (original) => ({ ...(await original<typeof import("../ap
 vi.mock("../auth", () => ({ useAuth: () => ({ me, loading: false }), useMe: () => ME }));
 vi.mock("../feedback", () => ({ useFeedback: () => ({ showError, showToast, clearError: vi.fn() }) }));
 
+// コメントは Comments.test.tsx で確かめる
+vi.mock("../components/Comments", () => ({ Comments: () => null }));
+
 const later = (days: number, hours = 0) => new Date(Date.now() + days * 86400_000 + hours * 3600_000).toISOString();
 
 function event(over: Partial<EventResponse> = {}): EventResponse {

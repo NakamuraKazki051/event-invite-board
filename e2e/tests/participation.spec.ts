@@ -1,20 +1,4 @@
-import type { Page } from "@playwright/test";
-import { expect, newAccount, signUp, test, uniqueText } from "./support";
-
-/** イベントを API で作る */
-async function createEvent(host: Page, over: Record<string, unknown> = {}) {
-  const start = Date.now() + 3 * 86400_000;
-  const title = uniqueText("参加の会");
-  const response = await host.request.post("/api/events", {
-    data: {
-      title, description: "説明", category: "LOCAL", startsAt: new Date(start).toISOString(),
-      endsAt: new Date(start + 7200_000).toISOString(), online: true, onlineUrl: "https://meet.example.com/abc",
-      capacity: 1, inviteOnly: false, ...over,
-    },
-  });
-  expect(response.status()).toBe(201);
-  return (await response.json()) as { id: string; title: string; inviteCode: string };
-}
+import { createEvent, expect, newAccount, signUp, test } from "./support";
 
 test("招待リンクからログインして参加し、マイページから取り消せる", async ({ session }) => {
   const host = await signUp(session, newAccount("host"));

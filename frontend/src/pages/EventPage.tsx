@@ -4,9 +4,11 @@ import { api, errorMessage } from "../api";
 import type { EventResponse } from "../api-schema";
 import { useAuth } from "../auth";
 import { Avatar } from "../components/Avatar";
+import { Comments } from "../components/Comments";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { EventStatus } from "../components/EventStatus";
 import { Participants, Participation } from "../components/Participation";
+import { UserMenu } from "../components/UserMenu";
 import { CATEGORIES, isOver, japanDate, placeText, timeRange } from "../events";
 import { useFeedback } from "../feedback";
 import { useEvent } from "../useEvent";
@@ -43,11 +45,13 @@ function EventDetail({ path, inviteCode, viewer }: DetailProps) {
           <Avatar user={event.host} />
           <span>主催：{event.host.displayName}</span>
           <span className="muted">{CATEGORIES[event.category]}</span>
+          <UserMenu user={event.host} onRestricted={status.retry} />
         </div>
       </header>
       <article className="sheet body">
         <p className="description">{event.description}</p>
         {event.hosting && <Participants event={event} />}
+        <Comments event={event} inviteCode={inviteCode} />
       </article>
       <aside className="side" aria-label="日時と場所">
         <div className="ticket">

@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
@@ -32,6 +33,13 @@ public interface ParticipationRepository extends JpaRepository<Participation, Lo
     /** 参加した順 */
     @Query("select u from Participation p join p.user u where p.event.id = :eventId order by p.id")
     List<User> findParticipants(@Param("eventId") Long eventId, Limit limit);
+
+    /** 主催者が相手をブロックしたとき、まだ終わっていないイベントから外す */
+    @Modifying
+    @Query("""
+            delete from Participation p where p.user.id = :userId
+              and p.event.id in (select e.id from Event e where e.host.id = :hostId and e.endsAt > :now)""")
+    int removeFromUpcomingEvents(@Param("hostId") String hostId, @Param("userId") String userId, @Param("now") Instant now);
 
     @Modifying
     @Query("delete from Participation p where p.event.id = :eventId and p.user.id = :userId")

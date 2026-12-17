@@ -16,6 +16,29 @@ export interface CodeRequest {
   code: string;
 }
 
+export interface CommentPage {
+  /** 新しい順 */
+  comments: CommentResponse[];
+  /** もっと前のコメントを読むときに cursor に渡す値。無ければ null */
+  nextCursor: string | null;
+}
+
+export interface CommentRequest {
+  body: string;
+  inviteCode?: string;
+}
+
+export interface CommentResponse {
+  body: string;
+  /** イベントの主催者のコメントか */
+  byHost: boolean;
+  createdAt: string;
+  id: string;
+  /** 自分のコメントか */
+  mine: boolean;
+  user: PublicUser;
+}
+
 export interface DeleteAccountRequest {
   password: string;
 }
@@ -147,6 +170,11 @@ export interface ResendVerificationRequest {
 export interface ResetPasswordRequest {
   newPassword: string;
   token: string;
+}
+
+export interface Restrictions {
+  blocked: PublicUser[];
+  muted: PublicUser[];
 }
 
 export interface SessionResponse {
