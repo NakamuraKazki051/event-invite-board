@@ -1,0 +1,25 @@
+# 秘密の値を書くファイルは Git に入れない（書き方の見本 .env.example だけは入れてよい）
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.tfvars
+*.tfstate
+*.tfstate.*
+.terraform/
+
+# ビルドで作り直せるもの
+node_modules/
+dist/
+target/
+
+# OS / エディタ / ログ
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
+*.log
