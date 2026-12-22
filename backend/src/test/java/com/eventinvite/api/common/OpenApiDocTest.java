@@ -83,7 +83,7 @@ class OpenApiDocTest extends ApiTestSupport {
                 "GET /api/events", "GET /api/events/{id}", "GET /api/invites/{code}", "GET /api/event-images/{key}",
                 "GET /api/events/{id}/comments",
                 "GET /api/calendar", "GET /api/events/{id}/calendar.ics"), publicApis);
-        assertEquals(43, needLogin);
+        assertEquals(44, needLogin);
     }
 
     /** 入力の確認で先に 400 にならないよう、仕様書の必須の項目を埋める */
