@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { api, errorMessage } from "../api";
 import type { EventResponse } from "../api-schema";
 import { useAuth } from "../auth";
@@ -89,6 +89,7 @@ function EventDetail({ path, inviteCode, viewer }: DetailProps) {
             </dd>
           </dl>
           <EventActions event={event} inviteCode={inviteCode} onChange={setEvent} reload={status.retry} />
+          {event.hosting && !event.hidden && <DeleteEvent event={event} />}
         </div>
         <EventTools event={event} inviteCode={inviteCode} onChange={setEvent} />
         {event.inviteOnly ? (
@@ -147,6 +148,43 @@ function EventActions({ event, inviteCode, onChange, reload }: ActionProps) {
           message="イベントのページには「中止」と表示され、参加する人とキャンセル待ちの人に通知が届きます。元には戻せません。"
           confirmLabel="中止する"
           onConfirm={cancel}
+          onCancel={() => setConfirming(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+/** 参加する人もキャンセル待ちの人もいなければ、主催者は削除できる(いれば、知らせるために中止を使う) */
+function DeleteEvent({ event }: { event: EventResponse }) {
+  const { showError, showToast } = useFeedback();
+  const navigate = useNavigate();
+  const [confirming, setConfirming] = useState(false);
+
+  if (event.participantCount > 0 || event.waitlistCount > 0) return null;
+
+  const remove = async () => {
+    setConfirming(false);
+    try {
+      await api(`/api/events/${event.id}`, { method: "DELETE" });
+      showToast("イベントを削除しました");
+      navigate("/me/events/hosting");
+    } catch (e) {
+      showError(errorMessage(e));
+    }
+  };
+
+  return (
+    <div className="action">
+      <button type="button" className="text-button" onClick={() => setConfirming(true)}>
+        イベントを削除する
+      </button>
+      {confirming && (
+        <ConfirmDialog
+          title="イベントを削除しますか？"
+          message="イベントのページ、画像、コメントがすべて消えます。元には戻せません。"
+          confirmLabel="削除する"
+          onConfirm={remove}
           onCancel={() => setConfirming(false)}
         />
       )}

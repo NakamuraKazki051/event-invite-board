@@ -41,6 +41,7 @@ function open(path: string) {
         <Route path="events/:id" element={<EventPage />} />
         <Route path="events/:id/edit" element={<EditEventPage />} />
         <Route path="me/events" element={<MyEventsPage kind="JOINED" />} />
+        <Route path="me/events/hosting" element={<p>主催したイベント</p>} />
         <Route path="invite/:code" element={<EventPage />} />
       </Routes>
     </MemoryRouter>,
@@ -116,6 +117,27 @@ describe("詳細", () => {
     await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "中止する" }));
     expect(await screen.findByText("このイベントは中止になりました。")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "編集する" })).toBeNull();
+  });
+
+  it("参加する人がいなければ、主催者は確かめてから削除できる", async () => {
+    vi.mocked(api).mockImplementation(async (path) =>
+      path.endsWith("/participants") ? [] : event({ hosting: true, participantCount: 0, cancelled: true }),
+    );
+    open("/events/7");
+    await userEvent.click(await screen.findByRole("button", { name: "イベントを削除する" }));
+    expect(api).not.toHaveBeenCalledWith("/api/events/7", { method: "DELETE" });
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "削除する" }));
+    expect(api).toHaveBeenCalledWith("/api/events/7", { method: "DELETE" });
+    expect(await screen.findByText("主催したイベント")).toBeTruthy();
+  });
+
+  it("参加する人がいるイベントには、削除のボタンを出さない", async () => {
+    vi.mocked(api).mockImplementation(async (path) =>
+      path.endsWith("/participants") ? [] : event({ hosting: true, participantCount: 2 }),
+    );
+    open("/events/7");
+    expect(await screen.findByRole("button", { name: "イベントを中止する" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "イベントを削除する" })).toBeNull();
   });
 
   it("主催者は、招待リンクを作り直せる", async () => {

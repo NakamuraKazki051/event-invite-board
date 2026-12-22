@@ -66,6 +66,19 @@ public class EventAccess {
         return event;
     }
 
+    /** 削除のために、行をロックして読む。中止・終了したものも消せる(運営が非表示にしたものは、確認のため消させない) */
+    public Event lockForDelete(Long id, String userId) {
+        Event event = events.findByIdForUpdate(id).orElseThrow(EventAccess::notFound);
+        requireVisible(event, userId, null);
+        if (!event.isHostedBy(userId)) {
+            throw ApiException.forbidden("主催者だけが操作できます");
+        }
+        if (event.isHidden()) {
+            throw ApiException.conflict("このイベントは、運営が非表示にしています");
+        }
+        return event;
+    }
+
     /** 参加・取り消しのために、行をロックして読む。参加人数が変わる操作は、イベントごとに順に行われる */
     public Event lockForParticipation(Long id, String userId, String inviteCode) {
         Event event = events.findByIdForUpdate(id).orElseThrow(EventAccess::notFound);

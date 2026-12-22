@@ -9,6 +9,7 @@ import com.eventinvite.api.common.RateLimiter;
 import com.eventinvite.api.event.EventDtos.EventPage;
 import com.eventinvite.api.event.EventDtos.EventRequest;
 import com.eventinvite.api.event.EventDtos.EventResponse;
+import com.eventinvite.api.image.ImageStorage;
 import com.eventinvite.api.notification.Notification;
 import com.eventinvite.api.notification.Notifier;
 import com.eventinvite.api.user.UserRepository;
@@ -20,6 +21,9 @@ import jakarta.validation.Valid;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -51,10 +55,14 @@ public class EventController {
     private final Waitlist waitlist;
     private final CurrentUser currentUser;
     private final RateLimiter rateLimiter;
+    private final WaitlistRepository waitlistEntries;
+    private final ImageStorage images;
 
     public EventController(EventRepository events, EventAccess access, EventViews views,
                            ParticipationRepository participations, UserRepository users, Notifier notifier, Waitlist waitlist, CurrentUser currentUser,
-                           RateLimiter rateLimiter) {
+                           RateLimiter rateLimiter, WaitlistRepository waitlistEntries, ImageStorage images) {
+        this.waitlistEntries = waitlistEntries;
+        this.images = images;
         this.events = events;
         this.access = access;
         this.views = views;
@@ -168,6 +176,34 @@ public class EventController {
         event.cancel(Instant.now());
         notifier.toParticipants(event, Notification.Kind.EVENT_CANCELLED);
         return views.response(event, userId);
+    }
+
+    @Operation(operationId = "deleteEvent", summary = "イベントを削除する",
+            description = "主催者だけ。参加する人とキャンセル待ちの人がいなければ、中止・終了したものも消せる。"
+                    + "コメント・気になる・通知・画像も一緒に消え、元には戻せない。参加する人がいれば 409(中止を使う)")
+    @ApiErrors({403, 404, 409})
+    @DeleteMapping("/events/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    public void delete(@PathVariable Long id, HttpServletRequest httpRequest) {
+        String userId = currentUser.require(httpRequest);
+        Event event = access.lockForDelete(id, userId);
+        // 何も知らせずに消えると参加する人が困るので、その場合は中止してもらう
+        if (participations.countByEvent(id) > 0 || waitlistEntries.countByEvent(id) > 0) {
+            throw ApiException.conflict("参加する人がいるイベントは削除できません。中止してください");
+        }
+        String imageKey = event.getImage() == null ? null : event.getImage().key();
+        // 参加・コメントなどは DB が一緒に消す(ON DELETE CASCADE)
+        events.delete(event);
+        if (imageKey != null) {
+            // 画像は DB を消し終わってから消す(途中で失敗しても、表示中のイベントの画像は残る)
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    images.deleteQuietly(imageKey);
+                }
+            });
+        }
     }
 
     @Operation(operationId = "renewInviteCode", summary = "招待リンクを作り直す",

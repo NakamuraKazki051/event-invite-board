@@ -662,6 +662,47 @@ paths:
       tags:
       - イベント
   /api/events/{id}:
+    delete:
+      description: 主催者だけ。参加する人とキャンセル待ちの人がいなければ、中止・終了したものも消せる。コメント・気になる・通知・画像も一緒に消え、元には戻せない。参加する人がいれば
+        409(中止を使う)
+      operationId: deleteEvent
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "204":
+          description: No Content
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: ログインしていない(ログインの API では、メールアドレスかパスワードが違う)
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: メールアドレスの確認が済んでいない
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: 見つからない
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+          description: メールアドレスが既に使われている
+      summary: イベントを削除する
+      tags:
+      - イベント
     get:
       description: 招待制のイベントは、主催者と参加している人以外には 404(招待された人は getInvitedEvent で見る)
       operationId: getEvent
