@@ -26,6 +26,10 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
     @Query("select count(r) > 0 from Report r where r.event.id = :eventId")
     boolean existsForEvent(@Param("eventId") Long eventId);
 
+    /** イベントかそのコメントに、まだ対応していない通報がある */
+    @Query("select count(r) > 0 from Report r where r.event.id = :eventId and r.handledAt is null")
+    boolean existsOpenForEvent(@Param("eventId") Long eventId);
+
     /** 同じ人の、まだ対応していない通報 */
     @Query("select r from Report r where r.reporter.id = :reporterId and r.event.id = :eventId and r.handledAt is null")
     List<Report> findOpen(@Param("reporterId") String reporterId, @Param("eventId") Long eventId);
