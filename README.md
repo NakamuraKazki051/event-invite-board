@@ -41,6 +41,17 @@
 | | S3、CloudFront、ALB、ECS Fargate、RDS（MySQL 8.4） | — |
 | CI | GitHub Actions | — |
 
+## これまでに作ったアプリ
+
+このアプリは4つ目です。作った順に並べています。
+
+| | アプリ | どんなアプリ | 技術 |
+| --- | --- | --- | --- |
+| 1 | [タスク管理アプリ](https://github.com/NakamuraKazki051/task-manager-app) | やることをカンバンで管理する | HTML / CSS / JavaScript + Spring Boot + PostgreSQL |
+| 2 | [収支管理アプリ](https://github.com/NakamuraKazki051/finance-manager-app) | お金の出入りをカンバンで記録する家計簿（タスク管理アプリをもとに作った） | Next.js + Ruby on Rails + MySQL |
+| 3 | [RaiseLine](https://github.com/NakamuraKazki051/RaiseLine) | 旧Twitter風の SNS | React + Spring Boot + MySQL |
+| 4 | イベント招待掲示板（このアプリ） | イベントを告知して参加者を集める掲示板 | React + Spring Boot + MySQL |
+
 ## 動かし方
 
 Docker Desktop、JDK 25、Maven、Node.js 24 が必要です。
