@@ -180,7 +180,7 @@ public class EventController {
 
     @Operation(operationId = "deleteEvent", summary = "イベントを削除する",
             description = "主催者だけ。参加する人とキャンセル待ちの人がいなければ、中止・終了したものも消せる。"
-                    + "コメント・気になる・通知・画像も一緒に消え、元には戻せない。参加する人がいれば 409(中止を使う)")
+                    + "コメント・気になる・通知・画像も一緒に消え、元には戻せない。参加する人がいるときと、運営が対応する前の通報があるときは 409(中止を使う)")
     @ApiErrors({403, 404, 409})
     @DeleteMapping("/events/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

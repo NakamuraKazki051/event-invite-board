@@ -66,7 +66,7 @@ public class EventAccess {
         return event;
     }
 
-    /** 削除のために、行をロックして読む。中止・終了したものも消せる(運営が非表示にしたものは、確認のため消させない) */
+    /** 削除のために、行をロックして読む。中止・終了したものも消せる(運営が非表示にしたものと、対応前の通報があるものは、確認のため消させない) */
     public Event lockForDelete(Long id, String userId) {
         Event event = events.findByIdForUpdate(id).orElseThrow(EventAccess::notFound);
         requireVisible(event, userId, null);
@@ -75,6 +75,10 @@ public class EventAccess {
         }
         if (event.isHidden()) {
             throw ApiException.conflict("このイベントは、運営が非表示にしています");
+        }
+        // 消すと通報の記録も消え、運営が確かめられなくなる
+        if (reports.existsOpenForEvent(id)) {
+            throw ApiException.conflict("運営が通報を確認しているため、今は削除できません。中止はできます");
         }
         return event;
     }

@@ -81,6 +81,24 @@ class ReportTest extends EventTestSupport {
     }
 
     @Test
+    void aReportedEventCannotBeDeletedUntilAdminsHandleIt() throws Exception {
+        // 消せると、管理者が確かめる前に通報の記録ごと消えてしまう
+        report(guest, null).andExpect(status().isNoContent());
+        mockMvc.perform(delete("/api/events/" + id).cookie(host)).andExpect(status().isConflict());
+        expectEvent(host, 200);
+
+        String reportId = reports(false).get(0).get("id").asString();
+        mockMvc.perform(post("/api/admin/reports/" + reportId + "/handled").cookie(admin)).andExpect(status().isNoContent());
+        mockMvc.perform(delete("/api/events/" + id).cookie(host)).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void aReportedCommentAlsoKeepsTheEvent() throws Exception {
+        report(host, comment(guest)).andExpect(status().isNoContent());
+        mockMvc.perform(delete("/api/events/" + id).cookie(host)).andExpect(status().isConflict());
+    }
+
+    @Test
     void onlyAdminsCanReview() throws Exception {
         report(guest, null);
         mockMvc.perform(get("/api/me/notifications/unread-count").cookie(admin)).andExpect(jsonPath("$.openReports").value(1));
