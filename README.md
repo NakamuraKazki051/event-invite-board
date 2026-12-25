@@ -88,6 +88,8 @@ API を変えたら、`backend` で `mvn test "-Dtest=OpenApiDocTest" "-Dopenapi
 | `infra/terraform/` | AWS で動かすための Terraform とスクリプト（EC2 なし。使うときだけ作る）。[使い方](./infra/terraform/README.md) |
 | `docs/media/` | README の動画（`demo.gif`、`demo.mp4`） |
 | `docs/plan.md` | 計画書（機能、技術、進め方） |
+| `docs/api.md` | [API の説明](./docs/api.md)（ログイン、エラー、回数の制限、一覧） |
+| `docs/infrastructure.md` | [インフラの説明](./docs/infrastructure.md)（構成図、守り、デプロイ、監視） |
 | `docs/openapi.yaml` | API 仕様書。コードから作る。起動中は http://localhost:8080/swagger-ui.html でも見られる |
 | `prototype/` | 画面の見本（HTML/CSS/JS、仮のデータ）。`index.html` をブラウザで開くだけで動く |
 
@@ -146,11 +148,11 @@ API を変えたら、`backend` で `mvn test "-Dtest=OpenApiDocTest" "-Dopenapi
 | AWS（Terraform） | [main.tf](./infra/terraform/main.tf)、[ecs.tf](./infra/terraform/ecs.tf)、[rds.tf](./infra/terraform/rds.tf)、[cloudfront.tf](./infra/terraform/cloudfront.tf)、[alb.tf](./infra/terraform/alb.tf)、[s3.tf](./infra/terraform/s3.tf)、[up.ps1](./infra/terraform/up.ps1)、[deploy.ps1](./infra/terraform/deploy.ps1)、[down.ps1](./infra/terraform/down.ps1) |
 | CI | [ci.yml](./.github/workflows/ci.yml) |
 | 依存関係 | [pom.xml](./backend/pom.xml)、[frontend/package.json](./frontend/package.json)、[e2e/package.json](./e2e/package.json)、[docker-compose.yml](./docker-compose.yml) |
-| 資料 | [計画書](./docs/plan.md)、[API 仕様書](./docs/openapi.yaml) |
+| 資料 | [計画書](./docs/plan.md)、[API の説明](./docs/api.md)、[API 仕様書](./docs/openapi.yaml)、[インフラの説明](./docs/infrastructure.md) |
 
 ## 全ファイル
 
-リポジトリにあるすべてのファイル（265件）です。フォルダ名を押すと開きます。
+リポジトリにあるすべてのファイル（267件）です。フォルダ名を押すと開きます。
 
 <details>
 <summary><code>.github</code>（1件）</summary>
@@ -398,7 +400,7 @@ API を変えたら、`backend` で `mvn test "-Dtest=OpenApiDocTest" "-Dopenapi
 </details>
 
 <details>
-<summary><code>docs</code>（4件）</summary>
+<summary><code>docs</code>（6件）</summary>
 
 **`docs/media/`**
 
@@ -407,6 +409,8 @@ API を変えたら、`backend` で `mvn test "-Dtest=OpenApiDocTest" "-Dopenapi
 
 **`docs/`**
 
+- [api.md](./docs/api.md)
+- [infrastructure.md](./docs/infrastructure.md)
 - [openapi.yaml](./docs/openapi.yaml)
 - [plan.md](./docs/plan.md)
 
